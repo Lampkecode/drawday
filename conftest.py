@@ -1,6 +1,9 @@
 import pytest
 
 from accounts.models import Account, User
+from accounts.tenancy import tenant_context
+from jobs.models import SOV, Job
+from lenders.models import Lender, LenderProfile
 
 
 @pytest.fixture(autouse=True)
@@ -13,9 +16,6 @@ def _test_friendly_settings(settings):
         **settings.STORAGES,
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     }
-from accounts.tenancy import tenant_context
-from jobs.models import SOV, Job
-from lenders.models import Lender, LenderProfile
 
 
 @pytest.fixture
