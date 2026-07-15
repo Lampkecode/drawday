@@ -1,6 +1,18 @@
 import pytest
 
 from accounts.models import Account, User
+
+
+@pytest.fixture(autouse=True)
+def _test_friendly_settings(settings):
+    """Neutralize prod-only behaviors under CI's DEBUG=false: the HTTPS
+    redirect would turn every expected 302-to-login into a 301-to-https,
+    and manifest static storage requires a collectstatic run."""
+    settings.SECURE_SSL_REDIRECT = False
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    }
 from accounts.tenancy import tenant_context
 from jobs.models import SOV, Job
 from lenders.models import Lender, LenderProfile

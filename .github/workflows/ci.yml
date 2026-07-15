@@ -32,13 +32,20 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://drawday:drawday@localhost:5432/drawday_test
+      # Run as a NON-superuser role: superusers bypass row-level security,
+      # which would make the RLS isolation tests vacuous. Production roles
+      # (Render/managed Postgres) are non-superuser too.
+      DATABASE_URL: postgres://appuser:appuser@localhost:5432/drawday_test
       SECRET_KEY: ci-test-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Create non-superuser app role
+        run: |
+          PGPASSWORD=drawday psql -h localhost -U drawday -d drawday_test \
+            -c "CREATE ROLE appuser LOGIN PASSWORD 'appuser' NOSUPERUSER CREATEDB;"
       - run: pip install .[dev]
       - run: python manage.py makemigrations --check --dry-run
       - run: pytest

@@ -18,11 +18,13 @@ postgres_only = pytest.mark.skipif(
 @postgres_only
 @pytest.mark.django_db
 def test_rls_blocks_cross_tenant_even_with_unscoped_manager(account_a, account_b, lender):
-    from accounts.rls import ensure_rls, set_connection_account
+    # Policies were installed by the post_migrate hook at test-DB creation;
+    # re-running ensure_rls() here would ALTER TABLE mid-transaction after
+    # inserts, which Postgres rejects (pending trigger events).
+    from accounts.rls import set_connection_account
 
     job_a = make_job(account_a, lender, name="A House")
     make_job(account_b, lender, name="B House")
-    ensure_rls()
 
     set_connection_account(account_a.pk)
     try:
