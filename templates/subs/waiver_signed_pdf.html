@@ -1,0 +1,41 @@
+{% extends "assembly/_doc_base.html" %}
+
+{% block style %}
+<style>
+  .form-text { white-space: pre-wrap; line-height: 1.6; font-size: 10pt; margin: 12pt 0; }
+  .sig-area { margin-top: 24pt; border-top: 0.75pt solid #333; padding-top: 12pt; }
+  .sig-img { max-height: 60pt; }
+  .typed-sig { font-size: 18pt; font-style: italic; }
+  .sig-caption { font-size: 8pt; color: #333; margin-top: 2pt; }
+  .evidence { margin-top: 24pt; border: 0.5pt solid #666; padding: 8pt 10pt; font-size: 7.5pt; color: #333; }
+  .evidence h2 { font-size: 8.5pt; margin: 0 0 4pt 0; }
+</style>
+{% endblock %}
+
+{% block body %}
+<h1>{{ title }}</h1>
+<div class="doc-subtitle">North Carolina lien waiver · electronically signed via DrawDay</div>
+
+<div class="form-text">{{ body }}</div>
+
+<div class="sig-area">
+  {% if signature_data_uri %}
+  <img src="{{ signature_data_uri }}" class="sig-img" alt="signature">
+  {% else %}
+  <div class="typed-sig">{{ typed_name }}</div>
+  {% endif %}
+  <div class="sig-caption">
+    {{ waiver.signer_name|default:typed_name|default:waiver.subcontractor.name }} —
+    {{ waiver.subcontractor.name }} ({{ waiver.subcontractor.trade }}) ·
+    Signed {{ signed_at|date:"F j, Y g:i A e" }}
+  </div>
+</div>
+
+<div class="evidence">
+  <h2>Electronic signature evidence</h2>
+  Signed at: {{ evidence.signed_at }} · IP: {{ evidence.ip }} · Phone: {{ evidence.phone }}<br>
+  Consent: ESIGN electronic-records consent {{ evidence.consent_version }} accepted {{ evidence.consent_at }}<br>
+  Signature mode: {{ evidence.signature_mode }} · Device: {{ evidence.user_agent|truncatechars:120 }}<br>
+  Form text SHA-256: {{ evidence.form_sha256 }}
+</div>
+{% endblock %}

@@ -65,6 +65,9 @@ def draw_detail(request, pk):
             "requested_total": (totals or {}).get("requested", 0),
             "packages": draw.packages.select_related("document"),
             "item_types": ChecklistItem.Type.choices,
+            # texted-in photos that matched the draw but had no open photo item
+            "loose_documents": draw.documents.filter(checklist_item__isnull=True, source="sms"),
+            "photo_items": [i for i in items if i.type == ChecklistItem.Type.PHOTO],
         },
     )
 
@@ -146,6 +149,78 @@ def checklist_regenerate(request, pk):
         messages.success(request, f"Added {len(created)} new requirement(s) from current SOV/payment data.")
     else:
         messages.info(request, "Checklist already covers all current requirements.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def item_attach_doc(request, pk):
+    """Attach a loose (texted-in) document to a checklist item."""
+    from documents.models import Document
+
+    if request.account is None:
+        raise Http404
+    document = get_object_or_404(Document.objects.all(), pk=pk)
+    item = get_object_or_404(
+        ChecklistItem.objects.filter(draw=document.draw), pk=request.POST.get("item")
+    )
+    document.checklist_item = item
+    document.save(update_fields=["checklist_item"])
+    if item.status in (ChecklistItem.Status.MISSING, ChecklistItem.Status.REQUESTED):
+        item.status = ChecklistItem.Status.RECEIVED
+        item.save(update_fields=["status"])
+    messages.success(request, f"Attached {document.original_name} to “{item.title}”.")
+    return redirect("draw_detail", pk=document.draw_id)
+
+
+@login_required
+@require_POST
+def item_send_waiver(request, pk):
+    """Create/refresh the waiver envelope and text the sub the sign link."""
+    from comms.services import build_waiver, send_waiver_link
+    from subs.models import Waiver
+
+    item = _get_item(request, pk)
+    waiver_type = request.POST.get("waiver_type", Waiver.Type.CONDITIONAL_PROGRESS)
+    if waiver_type not in Waiver.Type.values:
+        waiver_type = Waiver.Type.CONDITIONAL_PROGRESS
+    try:
+        waiver = getattr(item, "waiver", None)
+        if waiver is None or waiver.status in (Waiver.Status.DRAFT, Waiver.Status.SENT):
+            build_waiver(item, waiver_type)
+            item.refresh_from_db()
+        send_waiver_link(item, user=request.user)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(
+            request,
+            f"E-sign link texted to {item.subcontractor.name} "
+            f"({item.subcontractor.phone}). Follow-ups go out automatically.",
+        )
+    return redirect("draw_detail", pk=item.draw_id)
+
+
+@login_required
+@require_POST
+def chase_all(request, pk):
+    """Day-0 send for every missing waiver on this draw."""
+    from comms.services import send_waiver_link
+
+    draw = _get_draw(request, pk)
+    sent, errors = 0, []
+    for item in draw.checklist_items.filter(
+        type=ChecklistItem.Type.LIEN_WAIVER, status=ChecklistItem.Status.MISSING
+    ):
+        try:
+            send_waiver_link(item, user=request.user)
+            sent += 1
+        except ValueError as exc:
+            errors.append(str(exc))
+    if sent:
+        messages.success(request, f"Texted {sent} sub(s) their e-sign links.")
+    for error in errors[:3]:
+        messages.error(request, error)
     return redirect("draw_detail", pk=draw.pk)
 
 

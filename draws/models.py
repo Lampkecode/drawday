@@ -104,6 +104,10 @@ class ChecklistItem(TenantModel):
     # requirements idempotently and distinguishes manual additions.
     rule_key = models.CharField(max_length=120, blank=True)
     waive_reason = models.CharField(max_length=300, blank=True)
+    # Chase engine state (F4): attempts made, last send, exhausted-cadence flag
+    chase_attempts = models.PositiveIntegerField(default=0)
+    chase_last_at = models.DateTimeField(null=True, blank=True)
+    chase_flagged = models.BooleanField(default=False)  # "call them" flag
     notes = models.CharField(max_length=300, blank=True)
     position = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)

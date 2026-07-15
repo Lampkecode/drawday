@@ -51,7 +51,7 @@ def _convert_heic(data):
 
 
 def store_document(*, uploaded_file, user=None, source=Document.Source.UPLOAD,
-                   job=None, draw=None, checklist_item=None, caption=""):
+                   job=None, draw=None, checklist_item=None, caption="", account=None):
     """Validate + normalize an incoming file and persist a Document."""
     data = uploaded_file.read()
     if len(data) > MAX_SIZE:
@@ -73,8 +73,11 @@ def store_document(*, uploaded_file, user=None, source=Document.Source.UPLOAD,
         content_type = "image/jpeg"
         name = name.rsplit(".", 1)[0] + ".jpg"
 
+    anchor = job or draw or checklist_item
+    if account is None and anchor is None:
+        raise IntakeError("A document needs an account or a job/draw/item to attach to.")
     document = Document(
-        account=(job or draw or checklist_item).account,
+        account=account or anchor.account,
         original_name=name[:200],
         content_type=content_type,
         size=len(data),

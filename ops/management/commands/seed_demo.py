@@ -68,8 +68,14 @@ class Command(BaseCommand):
         if existing.exists():
             if not options["reset"]:
                 raise CommandError("Demo accounts already exist. Re-run with --reset to recreate.")
-            # PROTECT FKs (Job→LenderProfile, SubPayment→Subcontractor) require
-            # deleting in dependency order before the account cascade.
+            # PROTECT FKs (Job→LenderProfile, SubPayment→Subcontractor,
+            # Package→Document, Waiver→Document) require deleting in
+            # dependency order before the account cascade.
+            from draws.models import Package
+            from subs.models import Waiver
+
+            Waiver.objects_all_accounts.filter(account__in=existing).delete()
+            Package.objects_all_accounts.filter(account__in=existing).delete()
             SubPayment.objects_all_accounts.filter(account__in=existing).delete()
             Job.objects_all_accounts.filter(account__in=existing).delete()
             existing.delete()
@@ -222,8 +228,12 @@ class Command(BaseCommand):
         if not User.objects.filter(email=ADMIN_EMAIL).exists():
             User.objects.create_superuser(email=ADMIN_EMAIL, password=ADMIN_PASSWORD, name="DrawDay Admin")
 
+    _twilio_numbers = iter(["+15550100001", "+15550100002"])
+
     def _account(self, name, users):
-        account = Account.objects.create(name=name)
+        account = Account.objects.create(
+            name=name, twilio_number=next(self._twilio_numbers, "")
+        )
         for full_name, email, role in users:
             User.objects.create_user(
                 email=email, password=DEMO_PASSWORD, name=full_name, account=account, role=role

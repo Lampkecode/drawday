@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waiver signed — DrawDay</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f4f2; color: #16281c; }
+  .wrap { max-width: 32rem; margin: 0 auto; padding: 3rem 1rem; text-align: center; }
+  .check { font-size: 3rem; }
+  h1 { font-size: 1.3rem; }
+  p { color: #445; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="check">✅</div>
+  {% if already %}
+  <h1>This waiver was already signed</h1>
+  <p>Signed {{ waiver.signed_at|date:"F j, Y g:i A" }}. Nothing else to do.</p>
+  {% else %}
+  <h1>Thank you — waiver signed</h1>
+  <p>{{ waiver.account.name }} has your signed lien waiver for
+  {{ waiver.form_data.job_name }}. You can close this page.</p>
+  {% endif %}
+  <p style="font-size:0.8rem">Need a copy? Ask {{ waiver.account.name }} — they can send the PDF.</p>
+</div>
+</body>
+</html>

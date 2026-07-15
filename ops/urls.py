@@ -4,6 +4,7 @@ from . import studio, views
 
 urlpatterns = [
     path("health/", views.health, name="ops_health"),
+    path("health/chase/", views.run_chase, name="ops_run_chase"),
     path("studio/", studio.studio_index, name="studio_index"),
     path("studio/<int:pk>/", studio.studio_edit, name="studio_edit"),
     path("studio/<int:pk>/preview/", studio.studio_preview, name="studio_preview"),

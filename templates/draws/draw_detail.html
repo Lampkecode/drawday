@@ -26,10 +26,16 @@
 
 <div class="actions" style="justify-content: space-between; flex-wrap: wrap;">
   <h2 style="margin:0">Checklist</h2>
-  <form method="post" action="{% url 'checklist_regenerate' draw.pk %}" class="inline-form">
-    {% csrf_token %}
-    <button type="submit" class="outline secondary slim">Refresh from SOV &amp; payments</button>
-  </form>
+  <div class="actions">
+    <form method="post" action="{% url 'chase_all' draw.pk %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit" class="slim">Text all missing waivers</button>
+    </form>
+    <form method="post" action="{% url 'checklist_regenerate' draw.pk %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit" class="outline secondary slim">Refresh from SOV &amp; payments</button>
+    </form>
+  </div>
 </div>
 
 <table class="data">
@@ -53,6 +59,25 @@
         {% empty %}<span class="muted">—</span>{% endfor %}
       </td>
       <td>
+        {% if item.type == 'lien_waiver' and item.subcontractor and not item.is_satisfied %}
+        <form method="post" action="{% url 'item_send_waiver' item.pk %}" class="actions" style="margin-bottom:0.3rem">
+          {% csrf_token %}
+          {% if not item.waiver %}
+          <select name="waiver_type" style="margin:0; padding:0.15rem 0.3rem; font-size:0.8rem; max-width:11rem;">
+            <option value="cond_progress">Conditional · progress</option>
+            <option value="uncond_progress">Unconditional · progress</option>
+            <option value="cond_final">Conditional · final</option>
+            <option value="uncond_final">Unconditional · final</option>
+          </select>
+          {% endif %}
+          <button type="submit" class="slim">{% if item.chase_attempts %}Re-send link{% else %}Text e-sign link{% endif %}</button>
+        </form>
+        {% if item.chase_attempts %}
+        <small class="muted">Chased ×{{ item.chase_attempts }}{% if item.chase_last_at %}, last {{ item.chase_last_at|timesince }} ago{% endif %}
+        {% if item.chase_flagged %} · <strong style="color:#c62828">call them</strong>{% endif %}
+        {% if item.waiver %} · {{ item.waiver.get_status_display }}{% endif %}</small>
+        {% endif %}
+        {% endif %}
         <form method="post" action="{% url 'item_upload' item.pk %}" enctype="multipart/form-data" class="upload-form">
           {% csrf_token %}
           <input type="file" name="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic">
@@ -85,6 +110,27 @@
     {% endfor %}
   </tbody>
 </table>
+
+{% if loose_documents %}
+<h3>Texted-in photos on this draw</h3>
+<p class="muted"><small>Received by text and matched to this draw — attach them to a requirement or leave them; they're included in the photo contact sheet either way once attached.</small></p>
+<ul>
+  {% for doc in loose_documents %}
+  <li><a href="{% url 'document_download' doc.pk %}" target="_blank">{{ doc.original_name }}</a>
+      {% if doc.caption %}<small class="muted">— “{{ doc.caption }}”</small>{% endif %}
+      {% if photo_items %}
+      <form method="post" action="{% url 'item_attach_doc' doc.pk %}" class="inline-form">
+        {% csrf_token %}
+        <select name="item" style="margin:0; padding:0.1rem; font-size:0.8rem; width:auto;">
+          {% for item in photo_items %}<option value="{{ item.pk }}">{{ item.title }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="slim outline">Attach</button>
+      </form>
+      {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 
 <details style="margin-top: 0.5rem;">
   <summary>Add a manual requirement</summary>

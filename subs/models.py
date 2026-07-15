@@ -23,6 +23,54 @@ class Subcontractor(TenantModel):
         return f"{self.name} ({self.trade})"
 
 
+class Waiver(TenantModel):
+    """One lien waiver request/e-sign envelope for one checklist item.
+
+    All four NC statutory combinations are modeled (conditional/
+    unconditional × progress/final). Form text lives in
+    subs/waiver_forms.py with counsel-review flags — DrawDay presents the
+    forms; it does not give legal advice.
+    """
+
+    class Type(models.TextChoices):
+        CONDITIONAL_PROGRESS = "cond_progress", "Conditional — progress payment"
+        UNCONDITIONAL_PROGRESS = "uncond_progress", "Unconditional — progress payment"
+        CONDITIONAL_FINAL = "cond_final", "Conditional — final payment"
+        UNCONDITIONAL_FINAL = "uncond_final", "Unconditional — final payment"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENT = "sent", "Link sent"
+        VIEWED = "viewed", "Viewed"
+        SIGNED = "signed", "Signed"
+        VOID = "void", "Void"
+
+    checklist_item = models.OneToOneField(
+        "draws.ChecklistItem", on_delete=models.CASCADE, related_name="waiver"
+    )
+    subcontractor = models.ForeignKey(
+        Subcontractor, on_delete=models.PROTECT, related_name="waivers"
+    )
+    type = models.CharField(max_length=20, choices=Type.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    # Pre-filled statutory form fields (amount, through-date, project, names…)
+    form_data = models.JSONField(default=dict)
+    # ESIGN evidence: consent_at, signed_at, ip, phone, user_agent, form_sha256
+    evidence = models.JSONField(default=dict, blank=True)
+    signed_document = models.ForeignKey(
+        "documents.Document", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    signer_name = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    signed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_type_display()} — {self.subcontractor}"
+
+
 class SubPayment(TenantModel):
     """Ground truth for waiver generation: who was paid what, on which job,
     since the last draw → who owes a waiver, for how much, through when.

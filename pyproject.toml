@@ -19,6 +19,7 @@ dependencies = [
     "pillow-heif>=0.16",
     "django-storages>=1.14",
     "boto3>=1.34",
+    "twilio>=9.0",
 ]
 
 [project.optional-dependencies]

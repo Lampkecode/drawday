@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "subs",
     "draws",
     "documents",
+    "comms",
     "ops",
 ]
 
@@ -151,6 +152,15 @@ if DEBUG:
 # runs the full product; flip to false where Postgres + a procrastinate
 # worker exist (compose/prod). See core/tasks.py.
 TASKS_EAGER = env.bool("TASKS_EAGER", default=True)
+
+# SMS (F4): console/DB fake by default — full chase/sign/photo flow works
+# with no Twilio account. Set SMS_TRANSPORT=twilio + creds for real sends.
+SMS_TRANSPORT = env("SMS_TRANSPORT", default="console")
+TWILIO_ACCOUNT_SID = env("TWILIO_ACCOUNT_SID", default="")
+TWILIO_AUTH_TOKEN = env("TWILIO_AUTH_TOKEN", default="")
+DEFAULT_SMS_FROM = env("DEFAULT_SMS_FROM", default="+15550100000")
+# Absolute base for links sent by SMS (sub-facing sign pages).
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://localhost:8000")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

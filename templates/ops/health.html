@@ -5,8 +5,17 @@
 <table class="data">
   <tbody>
     <tr><th>Database</th><td>{% if db_ok %}✅ ok ({{ db_vendor }}){% else %}❌ unreachable{% endif %}</td></tr>
-    <tr><th>Job queue depth</th><td>{{ queue_depth|default_if_none:"— (procrastinate lands in Phase 3)" }}</td></tr>
-    <tr><th>SMS delivery failures</th><td>{{ sms_failures|default_if_none:"— (Twilio lands in Phase 4)" }}</td></tr>
+    <tr><th>Job queue depth</th><td>{{ queue_depth|default_if_none:"— (procrastinate lands with deployment)" }}</td></tr>
+    <tr><th>SMS delivery failures</th><td>{{ sms_failures }}</td></tr>
+    <tr><th>Waivers flagged “call them”</th><td>{{ chase_flagged }}</td></tr>
+    <tr><th>Photos awaiting triage</th><td>{{ triage_count }}</td></tr>
   </tbody>
 </table>
+
+<form method="post" action="{% url 'ops_run_chase' %}">
+  {% csrf_token %}
+  <button type="submit" class="outline">Run chase sweep now</button>
+  <p class="muted"><small>Sends every due waiver follow-up (cadence + quiet hours respected).
+  Scheduled automatically in deployment; manual here in dev.</small></p>
+</form>
 {% endblock %}

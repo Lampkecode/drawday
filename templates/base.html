@@ -18,6 +18,7 @@
       <ul>
         <li><a href="{% url 'home' %}">Dashboard</a></li>
         <li><a href="{% url 'job_list' %}">Jobs</a></li>
+        <li><a href="{% url 'comms_triage' %}">Photo triage</a></li>
         <li><a href="{% url 'company' %}">Company</a></li>
         {% if user.is_staff %}<li><a href="{% url 'ops_health' %}">Ops</a></li>{% endif %}
         <li>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Photo triage — DrawDay{% endblock %}
+{% block content %}
+<h1>Texted-in photos needing a home</h1>
+<p class="muted">Photos texted to your number that couldn’t be matched to a job automatically.
+Tip: subs can text “JOB {{ '<id>' }}” with photos to skip this step.</p>
+
+{% if unmatched %}
+<table class="data">
+  <thead><tr><th>From</th><th>Message</th><th>Photos</th><th>Assign to draw</th></tr></thead>
+  <tbody>
+    {% for message in unmatched %}
+    <tr>
+      <td>{{ message.subcontractor|default:message.from_number }}<br>
+          <small class="muted">{{ message.created_at|date:"M j, g:i A" }}</small></td>
+      <td>{{ message.body|default:"—"|truncatechars:80 }}</td>
+      <td>
+        {% for ref in message.media %}
+        <a href="{% url 'document_download' ref.document_id %}" target="_blank">photo {{ forloop.counter }}</a>{% if not forloop.last %} · {% endif %}
+        {% endfor %}
+      </td>
+      <td>
+        <form method="post" action="{% url 'comms_triage_assign' message.pk %}" class="actions">
+          {% csrf_token %}
+          <select name="draw" style="margin:0">
+            {% for draw in open_draws %}
+            <option value="{{ draw.pk }}">{{ draw.job.name }} — Draw {{ draw.number }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="slim">Assign</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Nothing waiting — every texted photo found its draw. 🎉</p>
+{% endif %}
+{% endblock %}
