@@ -12,7 +12,8 @@ def test_seed_demo_loads_expected_shape():
     call_command("seed_demo")
 
     assert Account.objects.count() == 2
-    assert Lender.objects.count() == 3
+    # 3 invented samples + the real-world library formats
+    assert Lender.objects.count() == 5
     assert Job.objects_all_accounts.count() == 6
     assert Draw.objects_all_accounts.count() >= 10
 
