@@ -1,0 +1,45 @@
+{% comment %}Shared shell for all generated PDF pages. Renders identically
+in the studio's browser preview and in WeasyPrint (print).{% endcomment %}<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "DrawDay Sans";
+    src: url("static/fonts/DejaVuSans.ttf");
+    font-weight: normal;
+  }
+  @font-face {
+    font-family: "DrawDay Sans";
+    src: url("static/fonts/DejaVuSans-Bold.ttf");
+    font-weight: bold;
+  }
+  @page {
+    size: {{ page.size_css }};
+    margin: {{ page.margin_v }} {{ page.margin_h }};
+    @bottom-center {
+      content: "{{ snapshot.job.name }} — Draw {{ snapshot.draw.number }} — page " counter(page) " of " counter(pages);
+      font-family: "DrawDay Sans";
+      font-size: 7.5pt;
+      color: #555;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "DrawDay Sans";
+    font-size: 9.5pt;
+    color: #111;
+    margin: 0;
+  }
+  h1 { font-size: 15pt; margin: 0 0 2pt 0; }
+  .doc-subtitle { font-size: 9pt; color: #444; margin-bottom: 14pt; }
+  table { border-collapse: collapse; width: 100%; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+</style>
+{% block style %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

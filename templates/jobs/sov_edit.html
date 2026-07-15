@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+{% block title %}SOV — {{ job.name }} — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>Schedule of Values<small>{{ job.name }} — {{ job.address }}, {{ job.city }}</small></h1>
+  <div class="actions">
+    <a href="{% url 'sov_import' job.pk %}" role="button" class="outline secondary">Import CSV</a>
+    <a href="{% url 'job_detail' job.pk %}" role="button" class="outline secondary">Back to job</a>
+  </div>
+</div>
+<p class="muted"><small>Tab / Enter to move between cells. Changing <strong>% Complete</strong> auto-fills
+<strong>This Request</strong> (completed value minus drawn to date) — you can override it.
+Last updated {{ sov.updated_at|timesince }} ago.</small></p>
+
+<form method="post" id="sov-form">
+  {% csrf_token %}
+  <div style="overflow-x: auto;">
+  <table class="data sov-grid" id="sov-grid">
+    <thead>
+      <tr>
+        <th style="width:2rem"></th>
+        <th>Description</th>
+        <th>Division</th>
+        <th class="num">Budget</th>
+        <th class="num">% Complete</th>
+        <th class="num">Drawn to date</th>
+        <th class="num">This request</th>
+        <th class="num">Balance</th>
+        <th style="width:2rem">Del</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="sov-row" data-prefix="{{ row.prefix }}">
+        <td class="muted center">{{ forloop.counter }}</td>
+        <td><input name="{{ row.prefix }}-description" value="{{ row.description }}" class="cell {% if row.errors.description %}cell-error{% endif %}"></td>
+        <td><input name="{{ row.prefix }}-division" value="{{ row.division }}" class="cell"></td>
+        <td><input name="{{ row.prefix }}-budget" value="{{ row.budget }}" class="cell num js-budget {% if row.errors.budget %}cell-error{% endif %}" inputmode="decimal" {% if row.errors.budget %}title="{{ row.errors.budget }}"{% endif %}></td>
+        <td><input name="{{ row.prefix }}-pct" value="{{ row.pct }}" class="cell num js-pct {% if row.errors.pct %}cell-error{% endif %}" inputmode="decimal"></td>
+        <td><input name="{{ row.prefix }}-drawn" value="{{ row.drawn }}" class="cell num js-drawn {% if row.errors.drawn %}cell-error{% endif %}" inputmode="decimal"></td>
+        <td><input name="{{ row.prefix }}-request" value="{{ row.request }}" class="cell num js-request {% if row.errors.request %}cell-error{% endif %}" inputmode="decimal"></td>
+        <td class="num js-balance muted"></td>
+        <td class="center"><input type="checkbox" name="{{ row.prefix }}-delete" title="Delete on save"></td>
+      </tr>
+      {% endfor %}
+      {% for i in new_rows %}
+      <tr class="sov-row sov-new" data-prefix="new-{{ i }}">
+        <td class="muted center">+</td>
+        <td><input name="new-{{ i }}-description" class="cell" placeholder="New line…"></td>
+        <td><input name="new-{{ i }}-division" class="cell"></td>
+        <td><input name="new-{{ i }}-budget" class="cell num js-budget" inputmode="decimal"></td>
+        <td><input name="new-{{ i }}-pct" class="cell num js-pct" inputmode="decimal"></td>
+        <td><input name="new-{{ i }}-drawn" class="cell num js-drawn" inputmode="decimal"></td>
+        <td><input name="new-{{ i }}-request" class="cell num js-request" inputmode="decimal"></td>
+        <td class="num js-balance muted"></td>
+        <td></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="totals">
+        <th colspan="3">Totals</th>
+        <th class="num" id="total-budget"></th>
+        <th class="num" id="total-pct"></th>
+        <th class="num" id="total-drawn"></th>
+        <th class="num" id="total-request"></th>
+        <th class="num" id="total-balance"></th>
+        <th></th>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+
+  <div class="grid" style="margin-top: 1rem;">
+    <label>Reason for changes <small class="muted">(kept in the audit trail — e.g. “reallocated roofing overage to framing”)</small>
+      <input name="reason" maxlength="300">
+    </label>
+  </div>
+  <div class="actions">
+    <button type="submit">Save SOV</button>
+    <button type="button" class="outline secondary" id="add-rows">Add 5 rows</button>
+  </div>
+</form>
+
+<h2 style="margin-top:2rem">Download draw package PDF</h2>
+<form method="get" action="{% url 'package_pdf' job.pk %}" class="actions" style="max-width: 40rem;">
+  <select name="tv" required>
+    {% for tv in template_versions %}
+    <option value="{{ tv.pk }}">{{ tv.display_name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="outline">Download PDF</button>
+</form>
+<p class="muted"><small>Renders this SOV as the selected lender expects it — cover sheet and schedule,
+using the bank’s own column layout and terminology.</small></p>
+
+<script src="{% static 'js/sov_editor.js' %}" defer></script>
+{% endblock %}

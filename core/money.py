@@ -41,6 +41,15 @@ def bps_to_display(bps):
     return f"{whole}%" if frac == 0 else f"{whole}.{frac:02d}".rstrip("0") + "%"
 
 
+def parse_percent_bps(text):
+    """"65" / "65.5" / "65.5%" -> integer basis points (6550). 0–100 only."""
+    cleaned = str(text).strip().rstrip("%")
+    bps = parse_dollars(cleaned)  # same 2-decimal fixed-point parse
+    if not 0 <= bps <= 10_000:
+        raise ValueError(f"Percent out of range: {text!r}")
+    return bps
+
+
 def apply_bps(cents, bps):
     """cents × (bps/10000), half-up rounded to whole cents.
 

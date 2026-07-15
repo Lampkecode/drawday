@@ -42,5 +42,50 @@ class LenderProfile(TenantModel):
         return f"{self.lender.name}"
 
 
-# LenderFormatTemplate / TemplateVersion (the format library) land in Phase 2
-# alongside the rendering engine — see the approved Phase 0 plan §4.
+class LenderFormatTemplate(models.Model):
+    """A bank's draw-package format. GLOBAL like Lender — the library
+    compounds across builders. The actual layout lives in versioned,
+    immutable TemplateVersion specs."""
+
+    lender = models.ForeignKey(Lender, on_delete=models.CASCADE, related_name="format_templates")
+    name = models.CharField(max_length=200)  # e.g. "Residential Construction Draw"
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["lender", "name"], name="uniq_template_name_per_lender")
+        ]
+
+    def __str__(self):
+        return f"{self.lender.name} — {self.name}"
+
+    @property
+    def active_version(self):
+        return self.versions.filter(is_active=True).order_by("-version").first()
+
+
+class TemplateVersion(models.Model):
+    """One immutable published revision of a template spec (banks change
+    requirements; draws pin the version they were assembled with)."""
+
+    template = models.ForeignKey(
+        LenderFormatTemplate, on_delete=models.CASCADE, related_name="versions"
+    )
+    version = models.PositiveIntegerField()
+    spec = models.JSONField()  # validated against assembly.schema.TEMPLATE_SPEC_SCHEMA
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    notes = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["template", "-version"]
+        constraints = [
+            models.UniqueConstraint(fields=["template", "version"], name="uniq_template_version")
+        ]
+
+    def __str__(self):
+        return f"{self.template} v{self.version}"
+
+    @property
+    def display_name(self):
+        return f"{self.template.lender.name} — {self.template.name} (v{self.version})"

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Template studio — DrawDay{% endblock %}
+{% block content %}
+<h1>Template studio</h1>
+<p class="muted">The per-lender format library. Onboarding a new bank = clone the closest
+existing template, adjust columns/labels against the live preview, publish.</p>
+
+<table class="data">
+  <thead><tr><th>Lender</th><th>Template</th><th>Active version</th><th>Versions</th><th></th></tr></thead>
+  <tbody>
+    {% for t in templates %}
+    <tr>
+      <td>{{ t.lender.name }}</td>
+      <td>{{ t.name }}</td>
+      <td>{% with active=t.active_version %}{% if active %}v{{ active.version }} · {{ active.created_at|date:"M j, Y" }}{% else %}—{% endif %}{% endwith %}</td>
+      <td>{{ t.versions.count }}</td>
+      <td><a href="{% url 'studio_edit' t.pk %}">Open</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">No templates yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>New template</h2>
+<form method="post" style="max-width: 34rem;">
+  {% csrf_token %}
+  <label>Lender
+    <select name="lender" required>
+      {% for lender in lenders %}<option value="{{ lender.pk }}">{{ lender.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Template name
+    <input name="name" required placeholder="e.g. Residential Construction Draw">
+  </label>
+  <label>Start from
+    <select name="clone_from">
+      <option value="">Blank (First Pine skeleton)</option>
+      {% for v in versions %}<option value="{{ v.pk }}">Clone: {{ v.display_name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Create</button>
+</form>
+{% endblock %}

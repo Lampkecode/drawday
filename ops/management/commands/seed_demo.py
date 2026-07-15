@@ -18,6 +18,7 @@ from core.money import apply_bps
 from draws.models import Draw
 from jobs.models import SOV, Job, SOVLineItem
 from lenders.models import Lender, LenderProfile
+from lenders.services import install_sample_templates
 from subs.models import Subcontractor, SubPayment
 
 DEMO_PASSWORD = "drawday-demo-2026"
@@ -74,6 +75,7 @@ class Command(BaseCommand):
             existing.delete()
 
         lenders = self._lenders()
+        install_sample_templates()
         self._admin_user()
         now = timezone.now()
 

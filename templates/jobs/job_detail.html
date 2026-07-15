@@ -4,7 +4,10 @@
 {% block content %}
 <div class="actions" style="justify-content: space-between;">
   <h1>{{ job.name }}<small>{{ job.address }}, {{ job.city }}, {{ job.state }}{% if job.entity_name %} · {{ job.entity_name }}{% endif %}</small></h1>
-  <a href="{% url 'job_edit' job.pk %}" role="button" class="outline">Edit</a>
+  <div class="actions">
+    <a href="{% url 'sov_edit' job.pk %}" role="button">Edit SOV</a>
+    <a href="{% url 'job_edit' job.pk %}" role="button" class="outline">Edit job</a>
+  </div>
 </div>
 
 <div class="stat-row">
@@ -79,6 +82,19 @@
   </tfoot>
 </table>
 {% else %}
-<p class="muted">SOV is empty — the spreadsheet editor and CSV import land in Phase 2.</p>
+<p class="muted">SOV is empty — <a href="{% url 'sov_edit' job.pk %}">open the editor</a> or
+<a href="{% url 'sov_import' job.pk %}">import a CSV</a>.</p>
+{% endif %}
+
+{% if template_versions %}
+<h2>Download draw package PDF</h2>
+<form method="get" action="{% url 'package_pdf' job.pk %}" class="actions" style="max-width: 40rem;">
+  <select name="tv" required>
+    {% for tv in template_versions %}
+    <option value="{{ tv.pk }}" {% if tv.template.lender_id == job.lender_profile.lender_id %}selected{% endif %}>{{ tv.display_name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="outline">Download PDF</button>
+</form>
 {% endif %}
 {% endblock %}

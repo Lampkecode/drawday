@@ -27,3 +27,18 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 
 .actions { display: flex; gap: 0.5rem; align-items: center; }
 h1 small { font-size: 1rem; font-weight: 400; color: var(--pico-muted-color); display: block; }
+
+/* SOV spreadsheet editor */
+.sov-grid input.cell { margin: 0; padding: 0.2rem 0.4rem; border-radius: 3px; font-size: 0.9rem; height: auto; }
+.sov-grid input.cell.num { text-align: right; font-variant-numeric: tabular-nums; }
+.sov-grid td { padding: 0.15rem 0.25rem; }
+.sov-grid .cell-error { border-color: #c62828; background: #fdecea; }
+.sov-grid tr.dirty td:first-child { border-left: 3px solid #b26a00; }
+.sov-grid tfoot th { font-variant-numeric: tabular-nums; }
+
+/* Template studio */
+.studio-layout { display: grid; grid-template-columns: minmax(24rem, 46%) 1fr; gap: 1rem; align-items: start; }
+#spec-editor { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; min-height: 30rem; white-space: pre; }
+.studio-preview iframe { width: 100%; height: 42rem; border: 1px solid var(--pico-muted-border-color); border-radius: 6px; background: #fff; }
+.field-ref ul { columns: 2; font-size: 0.85rem; }
+@media (max-width: 1100px) { .studio-layout { grid-template-columns: 1fr; } }

@@ -7,6 +7,7 @@ Docker/Postgres. Postgres-only features (RLS hardening, procrastinate
 queue) are introduced in later phases behind the same DATABASE_URL switch.
 """
 
+import os
 from pathlib import Path
 
 import environ
@@ -18,6 +19,12 @@ env = environ.Env(
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1"]),
 )
 environ.Env.read_env(BASE_DIR / ".env")
+
+# Windows dev: point WeasyPrint at project-local Pango DLLs (see
+# scripts/fetch_gtk_dlls.py). No-op everywhere else.
+_gtk_bin = BASE_DIR / ".gtk" / "bin"
+if _gtk_bin.is_dir():
+    os.environ.setdefault("WEASYPRINT_DLL_DIRECTORIES", str(_gtk_bin))
 
 SECRET_KEY = env("SECRET_KEY", default="dev-only-insecure-key-change-me")
 DEBUG = env("DEBUG")
@@ -154,4 +161,9 @@ LOGGING = {
         "console": {"class": "logging.StreamHandler", "formatter": "plain"},
     },
     "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    "loggers": {
+        # WeasyPrint narrates all 7 render steps at INFO — noise per PDF.
+        "weasyprint": {"level": "WARNING"},
+        "fontTools": {"level": "WARNING"},
+    },
 }

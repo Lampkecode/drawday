@@ -1,0 +1,72 @@
+{% extends "assembly/_doc_base.html" %}
+
+{% block style %}
+<style>
+  .lender-name { font-size: 11pt; font-weight: bold; margin-bottom: 18pt; }
+  h1.cover-title { font-size: 17pt; text-align: center; margin: 24pt 0 4pt 0; }
+  .cover-date { text-align: center; color: #444; margin-bottom: 28pt; }
+  table.fields { width: 100%; margin-bottom: 24pt; }
+  table.fields td {
+    padding: 6pt 4pt;
+    border-bottom: 0.5pt solid #999;
+    vertical-align: bottom;
+  }
+  table.fields td.label { width: 38%; font-size: 8.5pt; color: #333; text-transform: uppercase; letter-spacing: 0.4pt; }
+  table.fields td.value { font-size: 11pt; font-weight: bold; }
+  .affidavit { margin-top: 20pt; border: 0.75pt solid #333; padding: 10pt 12pt; }
+  .affidavit h2 { font-size: 11pt; margin: 0 0 6pt 0; text-align: center; }
+  .affidavit p { font-size: 9pt; line-height: 1.5; margin: 0 0 8pt 0; }
+  .notary { margin-top: 14pt; padding-top: 10pt; border-top: 0.5pt dashed #666; font-size: 9pt; }
+  .notary .line { margin-top: 16pt; }
+  .sig-row { margin-top: 34pt; }
+  .sig-block { display: inline-block; width: 44%; margin-right: 4%; vertical-align: top; }
+  .sig-block .rule { border-bottom: 0.75pt solid #111; height: 22pt; }
+  .sig-block .caption { font-size: 8pt; color: #333; padding-top: 3pt; }
+  .rule-pair { display: flex; gap: 8pt; }
+  .rule-pair .rule { flex: 3; }
+  .rule-pair .rule.date { flex: 1; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="lender-name">{{ snapshot.lender.name }}</div>
+<h1 class="cover-title">{{ title }}</h1>
+<div class="cover-date">{{ snapshot.draw.date }}</div>
+
+<table class="fields">
+  {% for field in fields %}
+  <tr>
+    <td class="label">{{ field.label }}</td>
+    <td class="value">{{ field.value }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% if affidavit.enabled %}
+<div class="affidavit">
+  <h2>{{ affidavit.title|default:"Owner / Contractor Affidavit" }}</h2>
+  <p>{{ affidavit.text }}</p>
+  {# LEGAL REVIEW: affidavit wording is lender-supplied sample text; have
+     counsel confirm statutory sufficiency before production use. #}
+  {% if affidavit.notary_block %}
+  <div class="notary">
+    State of North Carolina, County of ____________________
+    <div class="line">Sworn to and subscribed before me this ______ day of ________________, 20____.</div>
+    <div class="line">Notary Public: ______________________________ &nbsp;&nbsp; My commission expires: ________________</div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="sig-row">
+  {% for caption in signature_blocks %}
+  <div class="sig-block">
+    <div class="rule-pair">
+      <div class="rule"></div>
+      <div class="rule date"></div>
+    </div>
+    <div class="caption">{{ caption }} &nbsp;·&nbsp; Date</div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

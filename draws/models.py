@@ -28,6 +28,11 @@ class Draw(TenantModel):
 
     job = models.ForeignKey("jobs.Job", on_delete=models.CASCADE, related_name="draws")
     number = models.PositiveIntegerField()
+    # Pinned at assembly time so a re-render years later matches what the
+    # bank actually received, even after the template evolves.
+    template_version = models.ForeignKey(
+        "lenders.TemplateVersion", null=True, blank=True, on_delete=models.PROTECT, related_name="draws"
+    )
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     returned_reason = models.CharField(
         max_length=20, choices=ReturnReason.choices, blank=True

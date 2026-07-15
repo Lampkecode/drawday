@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ template }} — Studio — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>{{ template.name }}<small>{{ template.lender.name }}{% if active %} · active v{{ active.version }}{% endif %}</small></h1>
+  <a href="{% url 'studio_index' %}" role="button" class="outline secondary">All templates</a>
+</div>
+
+<div class="studio-layout">
+  <div class="studio-editor">
+    <form id="studio-form" method="post" action="{% url 'studio_publish' template.pk %}">
+      {% csrf_token %}
+      <textarea name="spec" id="spec-editor" spellcheck="false">{{ spec_json }}</textarea>
+      <div id="spec-errors" class="flash flash-error" hidden></div>
+      <div class="actions" style="margin-top: 0.5rem;">
+        <label style="margin:0">Preview section
+          <select id="preview-section">
+            <option value="sov">Schedule of Values</option>
+            <option value="cover_sheet">Cover sheet</option>
+          </select>
+        </label>
+        <button type="button" class="outline" id="btn-pdf">Open PDF</button>
+        <input name="notes" placeholder="Version notes" style="max-width: 14rem; margin: 0;">
+        <button type="submit">Publish version</button>
+      </div>
+    </form>
+
+    <details style="margin-top: 1rem;">
+      <summary>Field reference</summary>
+      <div class="field-ref">
+        <strong>SOV columns</strong>
+        <ul>{% for f in line_fields %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+        <strong>Cover fields</strong>
+        <ul>{% for f in scalar_fields %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+      </div>
+    </details>
+
+    {% if versions %}
+    <details style="margin-top: 0.5rem;">
+      <summary>Version history</summary>
+      <ul>
+        {% for v in versions %}
+        <li>v{{ v.version }} — {{ v.created_at|date:"M j, Y H:i" }}{% if v.is_active %} <strong>(active)</strong>{% endif %}{% if v.notes %} · {{ v.notes }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="studio-preview">
+    <div class="preview-label muted"><small>Live preview (sample data) — updates as you type; “Open PDF” shows true print output.</small></div>
+    <iframe id="preview-frame" title="Template preview"></iframe>
+  </div>
+</div>
+
+<form id="pdf-form" method="post" action="{% url 'studio_pdf' template.pk %}" target="_blank" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="spec"><input type="hidden" name="section">
+</form>
+
+<script>
+  window.STUDIO = {
+    previewUrl: "{% url 'studio_preview' template.pk %}",
+    csrf: "{{ csrf_token }}",
+  };
+</script>
+<script src="{% static 'js/studio.js' %}" defer></script>
+{% endblock %}

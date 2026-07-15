@@ -1,0 +1,81 @@
+{% extends "assembly/_doc_base.html" %}
+
+{% block style %}
+<style>
+  thead th {
+    background: #efefef;
+    border: 0.75pt solid #333;
+    padding: 4pt 5pt;
+    font-size: 8.5pt;
+    text-align: center;
+  }
+  thead { display: table-header-group; }  /* repeat on every page */
+  tbody td {
+    border: 0.5pt solid #666;
+    padding: 3pt 5pt;
+  }
+  tr.group-heading td {
+    background: #ddd;
+    font-weight: bold;
+    border: 0.75pt solid #333;
+  }
+  tr.subtotal td, tr.totals td {
+    font-weight: bold;
+    background: #f5f5f5;
+    border-top: 1pt solid #333;
+  }
+  tr.totals td { background: #e8e8e8; border: 0.75pt solid #333; }
+  .doc-header { margin-bottom: 10pt; }
+  .doc-header .kv { font-size: 8.5pt; color: #333; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="doc-header">
+  <h1>{{ title }}</h1>
+  <div class="doc-subtitle">{{ meta.display_name }}</div>
+  <div class="kv">
+    <strong>{{ snapshot.job.name }}</strong> — {{ snapshot.job.address }}, {{ snapshot.job.city }}, {{ snapshot.job.state }}
+    &nbsp;·&nbsp; Draw No. {{ snapshot.draw.number }} &nbsp;·&nbsp; {{ snapshot.draw.date }}
+    {% if snapshot.job.entity_name %}&nbsp;·&nbsp; {{ snapshot.job.entity_name }}{% endif %}
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      {% for col in columns %}
+      <th {% if col.width %}style="width: {{ col.width }}"{% endif %}>{{ col.label }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for group in groups %}
+      {% if group.heading is not None %}
+      <tr class="group-heading"><td colspan="{{ columns|length }}">{{ group.heading }}</td></tr>
+      {% endif %}
+      {% for row in group.rows %}
+      <tr>
+        {% for cell in row %}
+        <td class="{% if cell.align == 'right' %}num{% elif cell.align == 'center' %}center{% endif %}">{{ cell.value }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      {% if group.subtotal %}
+      <tr class="subtotal">
+        {% for cell in group.subtotal %}
+        <td class="num">{% if forloop.first and not cell %}Subtotal — {{ group.heading }}{% else %}{{ cell }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endif %}
+    {% endfor %}
+    {% if totals %}
+    <tr class="totals">
+      {% for cell in totals %}
+      <td class="num">{% if forloop.first and not cell %}TOTAL{% else %}{{ cell }}{% endif %}</td>
+      {% endfor %}
+    </tr>
+    {% endif %}
+  </tbody>
+</table>
+{% endblock %}

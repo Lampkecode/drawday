@@ -11,3 +11,4 @@ staticfiles/
 build/
 dist/
 media/
+.gtk/

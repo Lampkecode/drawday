@@ -10,6 +10,9 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "whitenoise>=6.7",
     "structlog>=24.0",
+    "weasyprint>=63",
+    "pypdf>=5.0",
+    "jsonschema>=4.21",
 ]
 
 [project.optional-dependencies]
@@ -28,7 +31,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["config", "core", "accounts", "lenders", "jobs", "subs", "draws", "ops"]
+packages = ["config", "core", "accounts", "lenders", "jobs", "subs", "draws", "ops", "assembly"]
 
 [tool.ruff]
 line-length = 100

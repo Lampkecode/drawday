@@ -36,12 +36,9 @@ class PercentRateField(forms.CharField):
         if value in self.empty_values:
             return None
         try:
-            cents = money.parse_dollars(value.replace("%", ""))  # same 2-decimal parse
+            return money.parse_percent_bps(value)
         except ValueError as exc:
-            raise forms.ValidationError("Enter a rate like 10.5") from exc
-        if not 0 <= cents <= 10_000:  # 0%–100% in bps
-            raise forms.ValidationError("Rate must be between 0 and 100.")
-        return cents
+            raise forms.ValidationError("Enter a rate between 0 and 100, e.g. 10.5") from exc
 
     def prepare_value(self, value):
         if isinstance(value, int):

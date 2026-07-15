@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Import SOV — {{ job.name }} — DrawDay{% endblock %}
+{% block content %}
+<h1>Import SOV from CSV<small>{{ job.name }}</small></h1>
+<p>Paste-from-Excel workflow: save your budget as CSV with a header row containing
+<strong>Description</strong> and <strong>Budget</strong> (optionally <strong>Division</strong>),
+then upload it here. This replaces the current line items — only available before draw activity exists.</p>
+
+{% if error %}<article class="flash flash-error">{{ error }}</article>{% endif %}
+
+<form method="post" enctype="multipart/form-data" style="max-width: 30rem;">
+  {% csrf_token %}
+  <input type="file" name="file" accept=".csv,text/csv" required>
+  <div class="actions">
+    <button type="submit">Import</button>
+    <a href="{% url 'sov_edit' job.pk %}" role="button" class="outline secondary">Cancel</a>
+  </div>
+</form>
+
+<h2>Example</h2>
+<pre>Description,Division,Budget
+Permits &amp; fees,General Requirements,"$9,500"
+Site work &amp; clearing,Sitework,"14,200"
+Footings &amp; foundation,Concrete,28500.00</pre>
+{% endblock %}
