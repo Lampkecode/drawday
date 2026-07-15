@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DrawDay{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <ul>
+        <li><strong><a href="{% url 'home' %}" class="brand">DrawDay</a></strong></li>
+      </ul>
+      {% if user.is_authenticated %}
+      <ul>
+        <li><a href="{% url 'home' %}">Dashboard</a></li>
+        <li><a href="{% url 'job_list' %}">Jobs</a></li>
+        <li><a href="{% url 'company' %}">Company</a></li>
+        {% if user.is_staff %}<li><a href="{% url 'ops_health' %}">Ops</a></li>{% endif %}
+        <li>
+          <form method="post" action="{% url 'account_logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="outline secondary slim">Sign out</button>
+          </form>
+        </li>
+      </ul>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="container">
+    {% if messages %}
+      {% for message in messages %}
+        <article class="flash flash-{{ message.tags }}">{{ message }}</article>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="container">
+    <small class="muted">DrawDay — draw packages, submitted the day the work passes.</small>
+  </footer>
+</body>
+</html>

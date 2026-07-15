@@ -1,0 +1,64 @@
+# DrawDay
+
+Construction draw-package assembly and submission tracking for residential
+builders. Your framing draw, submitted the day framing passes.
+
+## Local setup (Docker — recommended)
+
+```sh
+cp .env.example .env
+docker compose up --build
+docker compose exec web python manage.py seed_demo
+```
+
+App: http://localhost:8000 · Mailpit (outbound email): http://localhost:8025
+
+## Local setup (no Docker — SQLite fallback)
+
+```sh
+python -m venv .venv && .venv\Scripts\activate   # Windows (use source .venv/bin/activate elsewhere)
+pip install -e .[dev]
+copy .env.example .env
+python manage.py migrate && python manage.py seed_demo
+python manage.py runserver
+```
+
+Without `DATABASE_URL` set, the app runs on SQLite — fine for development;
+docker-compose, CI, and production all run Postgres 16.
+
+## Demo logins (from `seed_demo`)
+
+| Who | Email | Password |
+|---|---|---|
+| Owner, Meadowbrook Homes | dale@meadowbrook.example | `drawday-demo-2026` |
+| Office manager, Meadowbrook Homes | renee@meadowbrook.example | `drawday-demo-2026` |
+| Owner, Cape Fear Custom Builders | marcus@capefearcustom.example | `drawday-demo-2026` |
+| Office manager, Cape Fear Custom Builders | priya@capefearcustom.example | `drawday-demo-2026` |
+| Internal admin (staff, cross-tenant) | admin@drawday.local | `drawday-admin-2026` |
+
+## Development
+
+```sh
+pytest          # tests (tenant isolation, money math, CRUD, seed shape)
+ruff check .    # lint
+```
+
+Migrations are append-only from day one — never edit a shipped migration.
+
+## Architecture (Phase 1 snapshot)
+
+Django 5.2 monolith, server-rendered templates + HTMX, Postgres (SQLite dev
+fallback), tenant isolation via fail-closed scoped model managers
+(`accounts/tenancy.py`). See the approved Phase 0 plan for the full design:
+per-lender format templates (Phase 2), draw checklists (Phase 3), SMS waiver
+chase + e-sign (Phase 4), submission log + dashboard (Phase 5).
+
+| App | Owns |
+|---|---|
+| `accounts` | Account, User, roles, tenancy, AuditLog |
+| `lenders` | Lender (global), LenderProfile (per builder) |
+| `jobs` | Job, SOV, SOVLineItem + change audit |
+| `subs` | Subcontractor, SubPayment (waiver ground truth) |
+| `draws` | Draw lifecycle |
+| `ops` | health page, seed data |
+| `core` | money math (integer cents / basis points), template tags |

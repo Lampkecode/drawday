@@ -1,0 +1,46 @@
+[project]
+name = "drawday"
+version = "0.1.0"
+description = "DrawDay - construction draw package assembly and tracking for residential builders"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.11",
+    "django-allauth>=65.0",
+    "psycopg[binary]>=3.2",
+    "whitenoise>=6.7",
+    "structlog>=24.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8",
+    "pytest>=8.0",
+    "pytest-django>=4.9",
+    "factory-boy>=3.3",
+]
+prod = [
+    "gunicorn>=23.0",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["config", "core", "accounts", "lenders", "jobs", "subs", "draws", "ops"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+addopts = "--ds=config.settings -q"
+filterwarnings = ["ignore::DeprecationWarning"]

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Company — DrawDay{% endblock %}
+{% block content %}
+<h1>{{ request.account.name }}</h1>
+<p class="muted">Timezone: {{ request.account.timezone }}</p>
+
+<h2>Team</h2>
+<table class="data">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+  <tbody>
+    {% for member in team %}
+    <tr>
+      <td>{{ member.name|default:member.email }}</td>
+      <td>{{ member.email }}</td>
+      <td>{{ member.get_role_display }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="muted"><small>User invitations and lender profile management land in a later phase; for now the DrawDay admin provisions users.</small></p>
+{% endblock %}

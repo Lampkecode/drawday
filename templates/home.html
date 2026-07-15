@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load core_tags humanize %}
+{% block title %}Dashboard — DrawDay{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="stat-row">
+  <div class="stat headline">
+    <div class="label">Underbilling (completed, not drawn)</div>
+    <div class="value">{{ total_underbilling|cents_whole }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Est. carrying cost</div>
+    <div class="value">{{ daily_cost|cents_whole }}/day</div>
+  </div>
+  <div class="stat">
+    <div class="label">Active jobs</div>
+    <div class="value">{{ jobs|length }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Draws in flight</div>
+    <div class="value">{{ draws_in_flight|length }}</div>
+  </div>
+</div>
+
+<h2>Draws in flight</h2>
+{% if draws_in_flight %}
+<table class="data">
+  <thead><tr><th>Job</th><th>Draw</th><th>Status</th><th class="num">Requested</th><th>Submitted</th><th class="num">Days out</th></tr></thead>
+  <tbody>
+    {% for draw in draws_in_flight %}
+    <tr>
+      <td><a href="{% url 'job_detail' draw.job_id %}">{{ draw.job.name }}</a></td>
+      <td>#{{ draw.number }}</td>
+      <td><span class="status-pill status-{{ draw.status }}">{{ draw.get_status_display }}</span>
+          {% if draw.status == "returned" %}<small class="muted">{{ draw.get_returned_reason_display }}</small>{% endif %}</td>
+      <td class="num">{{ draw.amount_requested_cents|cents_whole }}</td>
+      <td>{{ draw.submitted_at|date:"M j" }}</td>
+      <td class="num">{{ draw.days_in_flight }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No draws currently submitted.</p>
+{% endif %}
+
+<h2>Active jobs</h2>
+<table class="data">
+  <thead><tr><th>Job</th><th>Lender</th><th class="num">Loan</th><th class="num">Underbilling</th><th class="num">~Cost/day</th></tr></thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td><a href="{% url 'job_detail' job.pk %}">{{ job.name }}</a><br><small class="muted">{{ job.address }}, {{ job.city }}</small></td>
+      <td>{{ job.lender_profile.lender.name }}</td>
+      <td class="num">{{ job.loan_amount_cents|cents_whole }}</td>
+      <td class="num">{{ job.underbilling_cents|cents_whole }}</td>
+      <td class="num">{{ job.daily_carrying_cost_cents|cents_whole }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">No active jobs yet. <a href="{% url 'job_create' %}">Create one</a>.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

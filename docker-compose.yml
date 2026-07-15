@@ -1,0 +1,62 @@
+services:
+  web:
+    build: .
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: "true"
+      DATABASE_URL: postgres://drawday:drawday@db:5432/drawday
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # worker: enabled in Phase 3 when procrastinate + background jobs land.
+  # worker:
+  #   build: .
+  #   command: python manage.py procrastinate worker
+  #   environment: *web-env
+  #   depends_on: [db]
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: drawday
+      POSTGRES_PASSWORD: drawday
+      POSTGRES_DB: drawday
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drawday"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: drawday
+      MINIO_ROOT_PASSWORD: drawday-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"   # web UI to view outbound mail
+      - "1025:1025"
+
+volumes:
+  pgdata:
+  miniodata:

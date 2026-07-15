@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}New job{% endif %} — DrawDay{% endblock %}
+{% block content %}
+<h1>{% if object %}Edit {{ object.name }}{% else %}New job{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    <label>
+      {{ field.label }}
+      {{ field }}
+      {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+      {% for error in field.errors %}<small class="flash-error">{{ error }}</small>{% endfor %}
+    </label>
+  {% endfor %}
+  <div class="actions">
+    <button type="submit">Save</button>
+    <a href="{% if object %}{% url 'job_detail' object.pk %}{% else %}{% url 'job_list' %}{% endif %}" role="button" class="outline secondary">Cancel</a>
+    {% if object %}
+    </div></form>
+    <form method="post" action="{% url 'job_delete' object.pk %}" onsubmit="return confirm('Delete this job and all its data?');">
+      {% csrf_token %}
+      <button type="submit" class="outline" style="border-color:#c62828;color:#c62828">Delete job</button>
+    </form>
+    {% else %}
+    </div></form>
+    {% endif %}
+{% endblock %}

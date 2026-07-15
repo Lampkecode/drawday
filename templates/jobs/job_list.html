@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block title %}Jobs — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>Jobs</h1>
+  <a href="{% url 'job_create' %}" role="button">New job</a>
+</div>
+<table class="data">
+  <thead><tr><th>Job</th><th>Status</th><th>Lender</th><th>Entity</th><th class="num">Loan</th><th class="num">Underbilling</th><th class="num">Draws</th></tr></thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td><a href="{% url 'job_detail' job.pk %}">{{ job.name }}</a><br><small class="muted">{{ job.address }}, {{ job.city }}</small></td>
+      <td><span class="status-pill">{{ job.get_status_display }}</span></td>
+      <td>{{ job.lender_profile.lender.name }}</td>
+      <td>{{ job.entity_name|default:"—" }}</td>
+      <td class="num">{{ job.loan_amount_cents|cents_whole }}</td>
+      <td class="num">{{ job.underbilling_cents|cents_whole }}</td>
+      <td class="num">{{ job.draws.count }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="muted">No jobs yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

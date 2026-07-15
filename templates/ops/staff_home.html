@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}DrawDay — internal{% endblock %}
+{% block content %}
+<h1>DrawDay internal</h1>
+<p>You're signed in as internal staff (no builder account attached).</p>
+<ul>
+  <li><a href="{% url 'admin:index' %}">Django admin</a> — accounts, users, lenders, all data (cross-tenant)</li>
+  <li><a href="{% url 'ops_health' %}">System health</a></li>
+</ul>
+<p class="muted"><small>Impersonation and the template studio land in later phases.</small></p>
+{% endblock %}

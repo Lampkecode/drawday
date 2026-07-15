@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Ops health — DrawDay{% endblock %}
+{% block content %}
+<h1>System health</h1>
+<table class="data">
+  <tbody>
+    <tr><th>Database</th><td>{% if db_ok %}✅ ok ({{ db_vendor }}){% else %}❌ unreachable{% endif %}</td></tr>
+    <tr><th>Job queue depth</th><td>{{ queue_depth|default_if_none:"— (procrastinate lands in Phase 3)" }}</td></tr>
+    <tr><th>SMS delivery failures</th><td>{{ sms_failures|default_if_none:"— (Twilio lands in Phase 4)" }}</td></tr>
+  </tbody>
+</table>
+{% endblock %}

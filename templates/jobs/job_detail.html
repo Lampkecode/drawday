@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block title %}{{ job.name }} — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>{{ job.name }}<small>{{ job.address }}, {{ job.city }}, {{ job.state }}{% if job.entity_name %} · {{ job.entity_name }}{% endif %}</small></h1>
+  <a href="{% url 'job_edit' job.pk %}" role="button" class="outline">Edit</a>
+</div>
+
+<div class="stat-row">
+  <div class="stat headline">
+    <div class="label">Underbilling</div>
+    <div class="value">{{ underbilling|cents_whole }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">~Carrying cost</div>
+    <div class="value">{{ daily_cost|cents_whole }}/day</div>
+  </div>
+  <div class="stat">
+    <div class="label">Loan ({{ job.interest_rate_bps|bps }})</div>
+    <div class="value">{{ job.loan_amount_cents|cents_whole }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Lender</div>
+    <div class="value" style="font-size:1.1rem">{{ job.lender_profile.lender.name }}</div>
+  </div>
+</div>
+
+<h2>Draws</h2>
+{% if draws %}
+<table class="data">
+  <thead><tr><th>#</th><th>Status</th><th class="num">Requested</th><th>Submitted</th><th>Funded</th><th class="num">Days to fund</th></tr></thead>
+  <tbody>
+    {% for draw in draws %}
+    <tr>
+      <td>{{ draw.number }}</td>
+      <td><span class="status-pill status-{{ draw.status }}">{{ draw.get_status_display }}</span>
+          {% if draw.status == "returned" %}<small class="muted">{{ draw.get_returned_reason_display }}{% if draw.returned_note %} — {{ draw.returned_note }}{% endif %}</small>{% endif %}</td>
+      <td class="num">{{ draw.amount_requested_cents|cents_whole }}</td>
+      <td>{{ draw.submitted_at|date:"M j, Y"|default:"—" }}</td>
+      <td>{{ draw.funded_at|date:"M j, Y"|default:"—" }}</td>
+      <td class="num">{{ draw.days_to_fund|default_if_none:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No draws yet. Draw creation lands in Phase 3.</p>
+{% endif %}
+
+<h2>Schedule of Values
+  {% if sov %}<small class="muted" style="font-size:0.9rem">last updated {{ sov.updated_at|timesince }} ago</small>{% endif %}
+</h2>
+{% if line_items %}
+<table class="data">
+  <thead><tr><th>#</th><th>Item</th><th class="num">Budget</th><th class="num">% Complete</th><th class="num">Drawn to date</th><th class="num">Current request</th><th class="num">Balance to finish</th></tr></thead>
+  <tbody>
+    {% for line in line_items %}
+    <tr>
+      <td>{{ line.position }}</td>
+      <td>{{ line.description }}{% if line.division %} <small class="muted">({{ line.division }})</small>{% endif %}</td>
+      <td class="num">{{ line.budget_cents|cents }}</td>
+      <td class="num">{{ line.pct_complete_bps|bps }}</td>
+      <td class="num">{{ line.previously_drawn_cents|cents }}</td>
+      <td class="num">{{ line.current_request_cents|cents }}</td>
+      <td class="num">{{ line.balance_to_finish_cents|cents }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th colspan="2">Totals</th>
+      <th class="num">{{ sov_totals.budget|cents }}</th>
+      <th></th>
+      <th class="num">{{ sov_totals.drawn|cents }}</th>
+      <th class="num">{{ sov_totals.requested|cents }}</th>
+      <th></th>
+    </tr>
+  </tfoot>
+</table>
+{% else %}
+<p class="muted">SOV is empty — the spreadsheet editor and CSV import land in Phase 2.</p>
+{% endif %}
+{% endblock %}
