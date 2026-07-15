@@ -42,6 +42,41 @@ class LenderProfile(TenantModel):
         return f"{self.lender.name}"
 
 
+class TemplateRequest(TenantModel):
+    """A builder asking for a bank format DrawDay doesn't have yet.
+
+    The office manager uploads the bank's own paperwork (an old draw
+    package, the closing-packet forms, a spreadsheet); the DrawDay admin
+    transcribes it in the studio and marks the request ready, which
+    notifies the requester. This is how the format library grows.
+    """
+
+    class Status(models.TextChoices):
+        NEW = "new", "New — awaiting review"
+        IN_PROGRESS = "in_progress", "Being built"
+        READY = "ready", "Ready to use"
+
+    lender_name = models.CharField(max_length=200)
+    loan_officer_contact = models.CharField(max_length=300, blank=True)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW)
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    template = models.ForeignKey(
+        "lenders.LenderFormatTemplate", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.lender_name} ({self.account.name})"
+
+
 class LenderFormatTemplate(models.Model):
     """A bank's draw-package format. GLOBAL like Lender — the library
     compounds across builders. The actual layout lives in versioned,

@@ -44,6 +44,14 @@ class Document(TenantModel):
         on_delete=models.SET_NULL,
         related_name="documents",
     )
+    # Source paperwork a builder uploaded when requesting a new bank format
+    template_request = models.ForeignKey(
+        "lenders.TemplateRequest",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="documents",
+    )
     caption = models.CharField(max_length=200, blank=True)  # photo captions on contact sheets
     created_at = models.DateTimeField(auto_now_add=True)
 

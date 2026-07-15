@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Request a bank format — DrawDay{% endblock %}
+{% block content %}
+<h1>Request a bank format</h1>
+<p style="max-width: 46rem;">Working with a bank that isn't in the template list yet?
+Upload the bank's own paperwork — <strong>the best source is an old draw package you
+already submitted</strong> (the bank's spreadsheet, cover sheet, and instructions).
+We rebuild it as a one-click format and email you when it's ready.</p>
+
+<form method="post" enctype="multipart/form-data" style="max-width: 34rem;">
+  {% csrf_token %}
+  <label>Bank name
+    <input name="lender_name" required placeholder="e.g. Truist — builder division">
+  </label>
+  <label>Loan officer contact <small class="muted">(optional — helps us match the right program)</small>
+    <input name="loan_officer_contact" placeholder="Name, email, or phone">
+  </label>
+  <label>Anything we should know? <small class="muted">(optional)</small>
+    <textarea name="notes" rows="3" placeholder="e.g. They want the notarized affidavit on top, and photos referenced by line number."></textarea>
+  </label>
+  <label>The bank's paperwork
+    <input type="file" name="files" multiple required
+           accept=".pdf,.jpg,.jpeg,.png,.heic,.xlsx,.xls,.csv,.docx,.doc">
+    <small class="muted">PDF, photos, Excel, or Word — multiple files welcome.</small>
+  </label>
+  <button type="submit">Send it in</button>
+</form>
+
+{% if requests %}
+<h2 style="margin-top: 2rem;">Your requests</h2>
+<table class="data">
+  <thead><tr><th>Bank</th><th>Status</th><th>Files</th><th>Requested</th></tr></thead>
+  <tbody>
+    {% for req in requests %}
+    <tr>
+      <td>{{ req.lender_name }}</td>
+      <td>
+        <span class="status-pill request-{{ req.status }}">{{ req.get_status_display }}</span>
+        {% if req.status == 'ready' and req.template %}<br>
+        <small class="muted">Available in the PDF download list as “{{ req.template.lender.name }}”.</small>
+        {% endif %}
+      </td>
+      <td>
+        {% for doc in req.documents.all %}
+        <a href="{% url 'document_download' doc.pk %}" target="_blank">{{ doc.original_name }}</a>{% if not forloop.last %} · {% endif %}
+        {% endfor %}
+      </td>
+      <td>{{ req.created_at|date:"M j, Y" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

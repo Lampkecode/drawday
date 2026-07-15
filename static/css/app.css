@@ -55,3 +55,8 @@ h1 small { font-size: 1rem; font-weight: 400; color: var(--pico-muted-color); di
 /* Impersonation banner */
 .hijack-banner { background: #b26a00; color: #fff; padding: 0.5rem 1rem; display: flex; gap: 1rem; align-items: center; justify-content: center; position: sticky; top: 0; z-index: 50; }
 .hijack-banner form button { background: #fff; color: #b26a00; border: none; }
+
+/* Template request status pills */
+.request-new { background: #fff8e1; border-color: #b26a00; }
+.request-in_progress { background: #e8f0fe; border-color: #1a56db; }
+.request-ready { background: #e6f4ea; border-color: #1a7f37; }

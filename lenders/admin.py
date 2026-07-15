@@ -2,7 +2,13 @@ from django.contrib import admin
 
 from accounts.admin import AllAccountsAdminMixin
 
-from .models import Lender, LenderProfile
+from .models import Lender, LenderProfile, TemplateRequest
+
+
+@admin.register(TemplateRequest)
+class TemplateRequestAdmin(AllAccountsAdminMixin, admin.ModelAdmin):
+    list_display = ["lender_name", "account", "status", "created_by", "created_at", "template"]
+    list_filter = ["status", "account"]
 
 
 @admin.register(Lender)

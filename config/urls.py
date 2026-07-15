@@ -9,6 +9,7 @@ urlpatterns = [
     path("draws/", include("draws.urls")),
     path("documents/", include("documents.urls")),
     path("company/", include("accounts.urls")),
+    path("banks/", include("lenders.urls")),
     path("sign/", include("subs.urls")),
     path("comms/", include("comms.urls")),
     path("ops/", include("ops.urls")),

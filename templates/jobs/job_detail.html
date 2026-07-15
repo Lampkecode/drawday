@@ -102,5 +102,7 @@
   </select>
   <button type="submit" class="outline">Download PDF</button>
 </form>
+<p class="muted"><small>Your bank not in the list?
+<a href="{% url 'bank_requests' %}">Upload their paperwork</a> and we'll build the format.</small></p>
 {% endif %}
 {% endblock %}

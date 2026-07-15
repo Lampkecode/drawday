@@ -14,6 +14,16 @@ ACCEPTED_TYPES = {
     "image/heic": ".jpg",  # converted on intake
     "image/heif": ".jpg",
 }
+# Bank paperwork arrives as spreadsheets/Word too — allowed only for
+# template-request uploads (never for draw artifacts, which must render
+# into the package PDF).
+OFFICE_DOC_TYPES = {
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xls": "application/vnd.ms-excel",
+    ".csv": "text/csv",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".doc": "application/msword",
+}
 MAX_SIZE = 25 * 1024 * 1024
 
 
@@ -51,7 +61,8 @@ def _convert_heic(data):
 
 
 def store_document(*, uploaded_file, user=None, source=Document.Source.UPLOAD,
-                   job=None, draw=None, checklist_item=None, caption="", account=None):
+                   job=None, draw=None, checklist_item=None, caption="", account=None,
+                   template_request=None, allow_office_docs=False):
     """Validate + normalize an incoming file and persist a Document."""
     data = uploaded_file.read()
     if len(data) > MAX_SIZE:
@@ -63,7 +74,14 @@ def store_document(*, uploaded_file, user=None, source=Document.Source.UPLOAD,
         uploaded_file.name, getattr(uploaded_file, "content_type", ""), data
     )
     if content_type not in ACCEPTED_TYPES:
-        raise IntakeError("Accepted file types: PDF, JPG, PNG, HEIC.")
+        extension = ("." + uploaded_file.name.rsplit(".", 1)[-1].lower()) if "." in uploaded_file.name else ""
+        if allow_office_docs and extension in OFFICE_DOC_TYPES:
+            content_type = OFFICE_DOC_TYPES[extension]
+        else:
+            allowed = "PDF, JPG, PNG, HEIC" + (
+                ", XLSX, XLS, CSV, DOCX" if allow_office_docs else ""
+            )
+            raise IntakeError(f"Accepted file types: {allowed}.")
 
     virus_scan(data)
 
@@ -73,11 +91,12 @@ def store_document(*, uploaded_file, user=None, source=Document.Source.UPLOAD,
         content_type = "image/jpeg"
         name = name.rsplit(".", 1)[0] + ".jpg"
 
-    anchor = job or draw or checklist_item
+    anchor = job or draw or checklist_item or template_request
     if account is None and anchor is None:
         raise IntakeError("A document needs an account or a job/draw/item to attach to.")
     document = Document(
         account=account or anchor.account,
+        template_request=template_request,
         original_name=name[:200],
         content_type=content_type,
         size=len(data),

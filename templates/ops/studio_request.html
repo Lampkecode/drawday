@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Request: {{ req.lender_name }} — Studio — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>{{ req.lender_name }}
+    <small>requested by {{ req.created_by|default:"—" }} · {{ req.account.name }} · {{ req.created_at|date:"M j, Y" }}</small>
+  </h1>
+  <span class="status-pill request-{{ req.status }}">{{ req.get_status_display }}</span>
+</div>
+
+{% if req.loan_officer_contact %}<p><strong>Loan officer:</strong> {{ req.loan_officer_contact }}</p>{% endif %}
+{% if req.notes %}<article class="flash">{{ req.notes }}</article>{% endif %}
+
+<h2>Uploaded bank paperwork</h2>
+<ul>
+  {% for doc in req.documents.all %}
+  <li><a href="{% url 'document_download' doc.pk %}" target="_blank">{{ doc.original_name }}</a>
+      <small class="muted">({{ doc.content_type }}, {{ doc.size|filesizeformat }})</small></li>
+  {% empty %}
+  <li class="muted">No files attached.</li>
+  {% endfor %}
+</ul>
+
+{% if req.template %}
+<p>Linked template: <a href="{% url 'studio_edit' req.template.pk %}">{{ req.template }}</a></p>
+{% endif %}
+
+<div class="actions" style="margin-top: 1.5rem; flex-wrap: wrap; gap: 2rem;">
+  {% if not req.template %}
+  <form method="post" class="actions" style="flex-wrap: wrap;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="start">
+    <input name="template_name" placeholder="Template name" value="Construction Draw" style="margin:0; max-width: 15rem;">
+    <select name="clone_from" style="margin:0; max-width: 20rem;">
+      <option value="">Start from First Pine skeleton</option>
+      {% for v in versions %}<option value="{{ v.pk }}">Clone: {{ v.display_name }}</option>{% endfor %}
+    </select>
+    <button type="submit">Start template from this request</button>
+  </form>
+  {% elif req.status != 'ready' %}
+  <form method="post" class="inline-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="ready">
+    <button type="submit">Mark ready &amp; email {{ req.created_by|default:"requester" }}</button>
+  </form>
+  {% endif %}
+  <a href="{% url 'studio_index' %}" role="button" class="outline secondary">Back to studio</a>
+</div>
+{% endblock %}

@@ -17,5 +17,9 @@
     {% endfor %}
   </tbody>
 </table>
+<h2>Banks</h2>
+<p><a href="{% url 'bank_requests' %}" role="button" class="outline">Request a bank format</a>
+<span class="muted"><small>— upload a bank’s paperwork and we’ll add it to your template list.</small></span></p>
+
 <p class="muted"><small>User invitations and lender profile management land in a later phase; for now the DrawDay admin provisions users.</small></p>
 {% endblock %}

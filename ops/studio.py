@@ -15,7 +15,7 @@ from assembly import registry
 from assembly.render import html_to_pdf, render_section_html
 from assembly.samples import FIRST_PINE_SPEC, build_sample_snapshot
 from assembly.schema import SpecValidationError, validate_spec
-from lenders.models import Lender, LenderFormatTemplate, TemplateVersion
+from lenders.models import Lender, LenderFormatTemplate, TemplateRequest, TemplateVersion
 from lenders.services import publish_version
 
 
@@ -41,6 +41,11 @@ def studio_index(request):
         return redirect("studio_edit", pk=template.pk)
 
     templates = LenderFormatTemplate.objects.select_related("lender").prefetch_related("versions")
+    open_requests = (
+        TemplateRequest.objects_all_accounts.exclude(status=TemplateRequest.Status.READY)
+        .select_related("account", "created_by")
+        .prefetch_related("documents")
+    )
     return render(
         request,
         "ops/studio_index.html",
@@ -50,7 +55,84 @@ def studio_index(request):
             "versions": TemplateVersion.objects.filter(is_active=True).select_related(
                 "template__lender"
             ),
+            "open_requests": open_requests,
         },
+    )
+
+
+@staff_member_required
+def studio_request(request, pk):
+    """One builder's uploaded bank paperwork + the actions to turn it into
+    a published format."""
+    template_request = get_object_or_404(
+        TemplateRequest.objects_all_accounts.select_related(
+            "account", "created_by", "template__lender"
+        ).prefetch_related("documents"),
+        pk=pk,
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "start":
+            lender, _ = Lender.objects.get_or_create(name=template_request.lender_name.strip())
+            template, created = LenderFormatTemplate.objects.get_or_create(
+                lender=lender, name=request.POST.get("template_name", "Construction Draw")[:200] or "Construction Draw"
+            )
+            if created:
+                clone_pk = request.POST.get("clone_from") or None
+                source = TemplateVersion.objects.filter(pk=clone_pk).first() if clone_pk else None
+                spec = source.spec if source else FIRST_PINE_SPEC
+                spec = {**spec, "meta": {**spec["meta"], "display_name": f"{lender.name} — {template.name}"}}
+                publish_version(template, spec, notes=f"from builder request #{template_request.pk}")
+            template_request.template = template
+            template_request.status = TemplateRequest.Status.IN_PROGRESS
+            template_request.save(update_fields=["template", "status", "updated_at"])
+            messages.success(request, "Template started — transcribe the uploaded paperwork, then publish.")
+            return redirect("studio_edit", pk=template.pk)
+
+        if action == "ready":
+            if template_request.template is None or template_request.template.active_version is None:
+                messages.error(request, "Attach and publish a template before marking ready.")
+                return redirect("studio_request", pk=pk)
+            template_request.status = TemplateRequest.Status.READY
+            template_request.save(update_fields=["status", "updated_at"])
+            _notify_requester(template_request)
+            messages.success(
+                request,
+                f"Marked ready — {template_request.created_by or 'the requester'} has been emailed.",
+            )
+            return redirect("studio_index")
+
+    return render(
+        request,
+        "ops/studio_request.html",
+        {
+            "req": template_request,
+            "versions": TemplateVersion.objects.filter(is_active=True).select_related(
+                "template__lender"
+            ),
+        },
+    )
+
+
+def _notify_requester(template_request):
+    from django.core.mail import send_mail
+
+    user = template_request.created_by
+    if user is None or not user.email:
+        return
+    lender_name = template_request.template.lender.name
+    send_mail(
+        subject=f"{lender_name} draw format is ready in DrawDay",
+        message=(
+            f"Good news — the draw package format for {lender_name} is built and live.\n\n"
+            f"It now appears in the template list on your job pages, and draws for jobs "
+            f"financed by {lender_name} will assemble in their required layout "
+            f"automatically.\n\n— DrawDay"
+        ),
+        from_email=None,
+        recipient_list=[user.email],
+        fail_silently=True,
     )
 
 

@@ -5,6 +5,25 @@
 <p class="muted">The per-lender format library. Onboarding a new bank = clone the closest
 existing template, adjust columns/labels against the live preview, publish.</p>
 
+{% if open_requests %}
+<h2>Builder requests waiting</h2>
+<table class="data">
+  <thead><tr><th>Bank</th><th>Builder</th><th>Status</th><th>Files</th><th>Requested</th><th></th></tr></thead>
+  <tbody>
+    {% for req in open_requests %}
+    <tr>
+      <td>{{ req.lender_name }}</td>
+      <td>{{ req.account.name }}<br><small class="muted">{{ req.created_by|default:"—" }}</small></td>
+      <td><span class="status-pill request-{{ req.status }}">{{ req.get_status_display }}</span></td>
+      <td>{{ req.documents.count }}</td>
+      <td>{{ req.created_at|date:"M j" }}</td>
+      <td><a href="{% url 'studio_request' req.pk %}">Open</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
 <table class="data">
   <thead><tr><th>Lender</th><th>Template</th><th>Active version</th><th>Versions</th><th></th></tr></thead>
   <tbody>
