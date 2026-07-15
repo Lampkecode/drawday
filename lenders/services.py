@@ -16,13 +16,30 @@ def publish_version(template, spec, notes=""):
     )
 
 
-def install_sample_templates():
-    """Idempotently install the three shipped sample lender templates."""
+def _install(entries, notes):
     installed = []
-    for lender_name, template_name, spec in SAMPLE_TEMPLATES:
-        lender, _ = Lender.objects.get_or_create(name=lender_name)
+    for lender_name, region, template_name, spec in entries:
+        lender, created = Lender.objects.get_or_create(
+            name=lender_name, defaults={"region": region}
+        )
         template, _ = LenderFormatTemplate.objects.get_or_create(lender=lender, name=template_name)
         active = template.active_version
         if active is None or active.spec != spec:
-            installed.append(publish_version(template, spec, notes="sample template"))
+            installed.append(publish_version(template, spec, notes=notes))
     return installed
+
+
+def install_sample_templates():
+    """Idempotently install the three invented sample lender templates."""
+    return _install(
+        [(name, "", template_name, spec) for name, template_name, spec in SAMPLE_TEMPLATES],
+        notes="sample template",
+    )
+
+
+def install_library_templates():
+    """Idempotently install real-world formats transcribed from public
+    source documents (assembly/library.py)."""
+    from assembly.library import REAL_TEMPLATES
+
+    return _install(REAL_TEMPLATES, notes="transcribed from public source (see library.py)")

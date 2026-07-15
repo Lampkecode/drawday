@@ -48,3 +48,10 @@ def test_missing_required_sections_rejected():
         validate_spec({"meta": {"display_name": "x"}})
     # every problem reported at once for the studio
     assert len(excinfo.value.errors) >= 2
+
+
+def test_library_templates_are_valid():
+    from assembly.library import REAL_TEMPLATES
+
+    for _lender, _region, _name, spec in REAL_TEMPLATES:
+        validate_spec(spec)
