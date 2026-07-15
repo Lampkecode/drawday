@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load core_tags %}
+{% block title %}Draw {{ draw.number }} — {{ job.name }} — DrawDay{% endblock %}
+{% block content %}
+<div class="actions" style="justify-content: space-between;">
+  <h1>Draw {{ draw.number }} — {{ job.name }}
+    <small>{{ job.address }}, {{ job.city }} · {{ draw.template_version.display_name }}</small>
+  </h1>
+  <span class="status-pill status-{{ draw.status }}" style="font-size:1rem">{{ draw.get_status_display }}</span>
+</div>
+
+<div class="stat-row">
+  <div class="stat headline">
+    <div class="label">Checklist</div>
+    <div class="value">{{ satisfied }}/{{ total_items }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Current request (from SOV)</div>
+    <div class="value">{{ requested_total|cents_whole }}</div>
+  </div>
+  <div class="stat">
+    <div class="label">Lender</div>
+    <div class="value" style="font-size:1.1rem">{{ job.lender_profile.lender.name }}</div>
+  </div>
+</div>
+
+<div class="actions" style="justify-content: space-between; flex-wrap: wrap;">
+  <h2 style="margin:0">Checklist</h2>
+  <form method="post" action="{% url 'checklist_regenerate' draw.pk %}" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="outline secondary slim">Refresh from SOV &amp; payments</button>
+  </form>
+</div>
+
+<table class="data">
+  <thead><tr><th>Requirement</th><th>Linked to</th><th>Status</th><th>Files</th><th style="min-width:16rem">Actions</th></tr></thead>
+  <tbody>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.title }}<br><small class="muted">{{ item.get_type_display }}</small></td>
+      <td>
+        {% if item.subcontractor %}{{ item.subcontractor.name }}<br><small class="muted">{{ item.subcontractor.phone }}</small>
+        {% elif item.line_item %}Line {{ item.line_item.position }} · {{ item.line_item.current_request_cents|cents_whole }}
+        {% else %}—{% endif %}
+      </td>
+      <td>
+        <span class="status-pill checklist-{{ item.status }}">{{ item.get_status_display }}</span>
+        {% if item.waive_reason %}<br><small class="muted">{{ item.waive_reason }}</small>{% endif %}
+      </td>
+      <td>
+        {% for doc in item.documents.all %}
+        <a href="{% url 'document_download' doc.pk %}" target="_blank">{{ doc.original_name }}</a><br>
+        {% empty %}<span class="muted">—</span>{% endfor %}
+      </td>
+      <td>
+        <form method="post" action="{% url 'item_upload' item.pk %}" enctype="multipart/form-data" class="upload-form">
+          {% csrf_token %}
+          <input type="file" name="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic">
+          <button type="submit" class="slim outline">Upload</button>
+        </form>
+        <div class="actions" style="margin-top:0.25rem">
+          {% if item.status == 'received' %}
+          <form method="post" action="{% url 'item_transition' item.pk %}" class="inline-form">
+            {% csrf_token %}<input type="hidden" name="status" value="approved">
+            <button type="submit" class="slim">Approve</button>
+          </form>
+          {% endif %}
+          {% if not item.is_satisfied %}
+          <form method="post" action="{% url 'item_transition' item.pk %}" class="inline-form"
+                onsubmit="var r = prompt('Reason for waiving this requirement (audit trail):'); if (!r) return false; this.reason.value = r;">
+            {% csrf_token %}<input type="hidden" name="status" value="waived"><input type="hidden" name="reason" value="">
+            <button type="submit" class="slim outline secondary">Waive</button>
+          </form>
+          {% else %}
+          <form method="post" action="{% url 'item_transition' item.pk %}" class="inline-form">
+            {% csrf_token %}<input type="hidden" name="status" value="missing">
+            <button type="submit" class="slim outline secondary">Reopen</button>
+          </form>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="muted">No requirements — is the SOV filled in and are sub payments recorded?</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<details style="margin-top: 0.5rem;">
+  <summary>Add a manual requirement</summary>
+  <form method="post" action="{% url 'item_add' draw.pk %}" class="actions" style="max-width: 40rem; margin-top: 0.5rem;">
+    {% csrf_token %}
+    <select name="type" style="max-width: 12rem; margin:0;">
+      {% for value, label in item_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    <input name="title" placeholder="e.g. Soil treatment certificate" required style="margin:0;">
+    <button type="submit" class="slim">Add</button>
+  </form>
+</details>
+
+<h2 style="margin-top:2rem">Assemble package</h2>
+{% if checklist_complete %}
+<p>Checklist complete — the package will contain every artifact in {{ job.lender_profile.lender.name }}’s required order.</p>
+<form method="post" action="{% url 'draw_assemble' draw.pk %}">
+  {% csrf_token %}
+  <button type="submit">Assemble package</button>
+</form>
+{% else %}
+<p class="muted">{{ missing_count }} of {{ total_items }} requirements still open.
+Assembling now requires an override acknowledgment (recorded in the manifest and audit log).</p>
+<form method="post" action="{% url 'draw_assemble' draw.pk %}" class="actions" style="max-width: 44rem;">
+  {% csrf_token %}
+  <input name="override_reason" placeholder="Override reason — e.g. bank accepts missing waiver next draw" style="margin:0;">
+  <button type="submit" class="outline">Assemble anyway</button>
+</form>
+{% endif %}
+
+{% if packages %}
+<h2 style="margin-top:2rem">Assembled packages</h2>
+<table class="data">
+  <thead><tr><th>Created</th><th>By</th><th>Sections</th><th>Override</th><th></th></tr></thead>
+  <tbody>
+    {% for package in packages %}
+    <tr>
+      <td>{{ package.created_at|date:"M j, Y H:i" }}</td>
+      <td>{{ package.created_by|default:"system" }}</td>
+      <td>{{ package.manifest.sections|length }}</td>
+      <td>{{ package.override_reason|default:"—" }}</td>
+      <td><a href="{% url 'document_download' package.document_id %}" role="button" class="slim outline">Download PDF</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

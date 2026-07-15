@@ -6,6 +6,8 @@ from jobs import views as job_views
 urlpatterns = [
     path("", job_views.home, name="home"),
     path("jobs/", include("jobs.urls")),
+    path("draws/", include("draws.urls")),
+    path("documents/", include("documents.urls")),
     path("company/", include("accounts.urls")),
     path("ops/", include("ops.urls")),
     path("accounts/", include("allauth.urls")),

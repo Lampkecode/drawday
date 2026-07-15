@@ -65,3 +65,82 @@ class Draw(TenantModel):
         if self.submitted_at and not self.funded_at:
             return (timezone.now() - self.submitted_at).days
         return None
+
+    @property
+    def current_package(self):
+        return self.packages.order_by("-created_at").first()
+
+
+class ChecklistItem(TenantModel):
+    """One required artifact for one draw — the office manager's unit of
+    work. Generated from rules (draws.services), manually addable, and
+    waivable with a recorded reason."""
+
+    class Type(models.TextChoices):
+        INVOICE = "invoice", "Invoice"
+        LIEN_WAIVER = "lien_waiver", "Lien waiver"
+        PHOTO = "photo", "Progress photos"
+        INSPECTION_REPORT = "inspection_report", "Inspection report"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        MISSING = "missing", "Missing"
+        REQUESTED = "requested", "Requested"
+        RECEIVED = "received", "Received"
+        APPROVED = "approved", "Approved"
+        WAIVED = "waived", "Waived"
+
+    draw = models.ForeignKey(Draw, on_delete=models.CASCADE, related_name="checklist_items")
+    type = models.CharField(max_length=20, choices=Type.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.MISSING)
+    title = models.CharField(max_length=200)
+    subcontractor = models.ForeignKey(
+        "subs.Subcontractor", null=True, blank=True, on_delete=models.CASCADE, related_name="checklist_items"
+    )
+    line_item = models.ForeignKey(
+        "jobs.SOVLineItem", null=True, blank=True, on_delete=models.SET_NULL, related_name="checklist_items"
+    )
+    # Which generation rule produced this item — lets "regenerate" add new
+    # requirements idempotently and distinguishes manual additions.
+    rule_key = models.CharField(max_length=120, blank=True)
+    waive_reason = models.CharField(max_length=300, blank=True)
+    notes = models.CharField(max_length=300, blank=True)
+    position = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return self.title
+
+    SATISFIED_STATUSES = (Status.RECEIVED, Status.APPROVED, Status.WAIVED)
+
+    @property
+    def is_satisfied(self):
+        return self.status in self.SATISFIED_STATUSES
+
+
+class Package(TenantModel):
+    """An assembled draw package: the merged, bookmarked PDF plus the frozen
+    inputs that produced it (same snapshot + template version ⇒ same PDF)."""
+
+    draw = models.ForeignKey(Draw, on_delete=models.CASCADE, related_name="packages")
+    document = models.ForeignKey(
+        "documents.Document", on_delete=models.PROTECT, related_name="packages"
+    )
+    input_snapshot = models.JSONField()
+    snapshot_sha256 = models.CharField(max_length=64)
+    manifest = models.JSONField(default=dict)  # sections, page counts, artifact list
+    override_reason = models.CharField(max_length=300, blank=True)  # assembled while incomplete
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Package for {self.draw} ({self.created_at:%Y-%m-%d %H:%M})"

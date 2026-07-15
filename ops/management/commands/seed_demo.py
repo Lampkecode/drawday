@@ -277,11 +277,15 @@ class Command(BaseCommand):
                 budget_cents=budget, pct_complete_bps=pct_bps, previously_drawn_cents=drawn,
             )
 
+        from draws.services import generate_checklist, pick_template_version
+
+        template_version = pick_template_version(job)
         for spec in draws:
             draw = Draw.objects.create(
                 job=job,
                 number=spec["number"],
                 status=spec["status"],
+                template_version=template_version,
                 amount_requested_cents=apply_bps(loan, spec["req_bps"]),
                 submitted_at=spec.get("submitted"),
                 funded_at=spec.get("funded"),
@@ -300,4 +304,8 @@ class Command(BaseCommand):
                         waivered_in_draw=draw if spec["number"] > 1 else None,
                         memo=f"Draw {draw.number} payout",
                     )
+            # In-progress draws get their checklist generated, so the demo
+            # opens on a working chase board.
+            if spec["status"] in (Draw.Status.DRAFT, Draw.Status.ASSEMBLING):
+                generate_checklist(draw)
         return job

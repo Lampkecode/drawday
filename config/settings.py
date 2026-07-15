@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "jobs",
     "subs",
     "draws",
+    "documents",
     "ops",
 ]
 
@@ -120,12 +121,36 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Documents live in PRIVATE storage: S3-compatible when configured (MinIO in
+# compose, real S3 in prod), local filesystem otherwise. Files are only ever
+# served through authenticated, tenant-checked views — never a public URL.
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = ""  # deliberately unrouted; downloads go through documents.views
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL", default="")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+if S3_ENDPOINT_URL:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "endpoint_url": S3_ENDPOINT_URL,
+            "access_key": env("S3_ACCESS_KEY_ID", default=""),
+            "secret_key": env("S3_SECRET_ACCESS_KEY", default=""),
+            "bucket_name": env("S3_BUCKET", default="drawday-documents"),
+            "default_acl": "private",
+            "querystring_expire": 300,  # presigned URLs are short-lived
+        },
+    }
 if DEBUG:
     STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}
+
+# Background jobs: eager (inline) by default so a no-Postgres dev machine
+# runs the full product; flip to false where Postgres + a procrastinate
+# worker exist (compose/prod). See core/tasks.py.
+TASKS_EAGER = env.bool("TASKS_EAGER", default=True)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -1,0 +1,168 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from accounts.models import audit
+from assembly.assemble import AssemblyError, assemble_draw_package
+from core.tasks import defer
+from documents.services import IntakeError, store_document
+from jobs.models import Job
+
+from . import services
+from .models import ChecklistItem, Draw
+
+
+def _get_draw(request, pk):
+    if request.account is None:
+        raise Http404
+    return get_object_or_404(
+        Draw.objects.select_related("job__lender_profile__lender", "template_version__template__lender"),
+        pk=pk,
+    )
+
+
+@login_required
+@require_POST
+def draw_create(request, job_pk):
+    if request.account is None:
+        raise Http404
+    job = get_object_or_404(Job.objects.all(), pk=job_pk)
+    try:
+        draw = services.create_draw(job, request.user)
+    except services.DrawError as exc:
+        messages.error(request, str(exc))
+        return redirect("job_detail", pk=job.pk)
+    messages.success(
+        request,
+        f"Draw {draw.number} started — checklist generated with "
+        f"{draw.checklist_items.count()} requirements.",
+    )
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+def draw_detail(request, pk):
+    draw = _get_draw(request, pk)
+    items = list(
+        draw.checklist_items.select_related("subcontractor", "line_item").prefetch_related("documents")
+    )
+    satisfied = sum(1 for i in items if i.is_satisfied)
+    sov = draw.job.sov
+    totals = sov.totals() if sov else None
+    return render(
+        request,
+        "draws/draw_detail.html",
+        {
+            "draw": draw,
+            "job": draw.job,
+            "items": items,
+            "satisfied": satisfied,
+            "total_items": len(items),
+            "missing_count": len(items) - satisfied,
+            "checklist_complete": satisfied == len(items),
+            "requested_total": (totals or {}).get("requested", 0),
+            "packages": draw.packages.select_related("document"),
+            "item_types": ChecklistItem.Type.choices,
+        },
+    )
+
+
+@login_required
+@require_POST
+def item_upload(request, pk):
+    item = _get_item(request, pk)
+    files = request.FILES.getlist("file")
+    if not files:
+        messages.error(request, "Choose a file first.")
+        return redirect("draw_detail", pk=item.draw_id)
+    stored = 0
+    for uploaded in files:
+        try:
+            store_document(
+                uploaded_file=uploaded,
+                user=request.user,
+                checklist_item=item,
+                caption=request.POST.get("caption", ""),
+            )
+        except IntakeError as exc:
+            messages.error(request, f"{uploaded.name}: {exc}")
+        else:
+            stored += 1
+    if stored:
+        if item.status in (ChecklistItem.Status.MISSING, ChecklistItem.Status.REQUESTED):
+            services.transition_item(item, ChecklistItem.Status.RECEIVED, request.user)
+        messages.success(request, f"Uploaded {stored} file(s) to “{item.title}”.")
+    return redirect("draw_detail", pk=item.draw_id)
+
+
+def _get_item(request, pk):
+    if request.account is None:
+        raise Http404
+    return get_object_or_404(ChecklistItem.objects.select_related("draw"), pk=pk)
+
+
+@login_required
+@require_POST
+def item_transition(request, pk):
+    item = _get_item(request, pk)
+    try:
+        services.transition_item(
+            item,
+            request.POST.get("status", ""),
+            request.user,
+            reason=request.POST.get("reason", ""),
+        )
+    except services.DrawError as exc:
+        messages.error(request, str(exc))
+    return redirect("draw_detail", pk=item.draw_id)
+
+
+@login_required
+@require_POST
+def item_add(request, pk):
+    draw = _get_draw(request, pk)
+    title = (request.POST.get("title") or "").strip()
+    item_type = request.POST.get("type", ChecklistItem.Type.OTHER)
+    if not title or item_type not in ChecklistItem.Type.values:
+        messages.error(request, "Give the requirement a title.")
+        return redirect("draw_detail", pk=draw.pk)
+    position = (draw.checklist_items.order_by("-position").values_list("position", flat=True).first() or 0) + 10
+    item = ChecklistItem.objects.create(
+        draw=draw, type=item_type, title=title[:200], position=position
+    )
+    audit("checklist.manual_add", actor=request.user, target=item, detail={"draw": draw.pk})
+    messages.success(request, f"Added “{item.title}”.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def checklist_regenerate(request, pk):
+    draw = _get_draw(request, pk)
+    created = services.generate_checklist(draw)
+    if created:
+        messages.success(request, f"Added {len(created)} new requirement(s) from current SOV/payment data.")
+    else:
+        messages.info(request, "Checklist already covers all current requirements.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def draw_assemble(request, pk):
+    draw = _get_draw(request, pk)
+    override_reason = (request.POST.get("override_reason") or "").strip()
+    try:
+        defer(
+            assemble_draw_package,
+            draw_id=draw.pk,
+            user_id=request.user.pk,
+            override_reason=override_reason,
+        )
+    except AssemblyError as exc:
+        messages.error(request, str(exc))
+        return redirect("draw_detail", pk=draw.pk)
+    messages.success(request, "Package assembled — download it below.")
+    return redirect("draw_detail", pk=draw.pk)

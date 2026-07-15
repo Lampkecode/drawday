@@ -29,14 +29,20 @@
   </div>
 </div>
 
-<h2>Draws</h2>
+<div class="actions" style="justify-content: space-between;">
+  <h2 style="margin:0">Draws</h2>
+  <form method="post" action="{% url 'draw_create' job.pk %}" class="inline-form">
+    {% csrf_token %}
+    <button type="submit" class="slim">Start next draw</button>
+  </form>
+</div>
 {% if draws %}
 <table class="data">
   <thead><tr><th>#</th><th>Status</th><th class="num">Requested</th><th>Submitted</th><th>Funded</th><th class="num">Days to fund</th></tr></thead>
   <tbody>
     {% for draw in draws %}
     <tr>
-      <td>{{ draw.number }}</td>
+      <td><a href="{% url 'draw_detail' draw.pk %}">{{ draw.number }}</a></td>
       <td><span class="status-pill status-{{ draw.status }}">{{ draw.get_status_display }}</span>
           {% if draw.status == "returned" %}<small class="muted">{{ draw.get_returned_reason_display }}{% if draw.returned_note %} — {{ draw.returned_note }}{% endif %}</small>{% endif %}</td>
       <td class="num">{{ draw.amount_requested_cents|cents_whole }}</td>
@@ -48,7 +54,7 @@
   </tbody>
 </table>
 {% else %}
-<p class="muted">No draws yet. Draw creation lands in Phase 3.</p>
+<p class="muted">No draws yet — start one when there’s work to bill.</p>
 {% endif %}
 
 <h2>Schedule of Values

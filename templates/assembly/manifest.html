@@ -1,0 +1,58 @@
+{% extends "assembly/_doc_base.html" %}
+
+{% block style %}
+<style>
+  table { margin-bottom: 14pt; }
+  th, td { border: 0.5pt solid #666; padding: 3pt 6pt; text-align: left; font-size: 8.5pt; }
+  th { background: #efefef; }
+  .status { text-transform: capitalize; }
+  .fine { font-size: 7.5pt; color: #555; }
+</style>
+{% endblock %}
+
+{% block body %}
+<h1>Package Manifest</h1>
+<div class="doc-subtitle">{{ snapshot.job.name }} — Draw {{ snapshot.draw.number }} — {{ snapshot.draw.date }}<br>
+Format: {{ template_label }}</div>
+
+<h2>Contents</h2>
+<table>
+  <thead><tr><th>Section</th><th>Starts on page</th><th>Detail</th></tr></thead>
+  <tbody>
+    {% for section in sections %}
+    <tr>
+      <td>{{ section.title }}</td>
+      <td>{{ section.page }}</td>
+      <td>
+        {{ section.detail|default:"" }}
+        {% if section.items %}
+        {% for entry in section.items %}{{ entry.title }} ({{ entry.file }}, p.{{ entry.page }}){% if not forloop.last %} · {% endif %}{% endfor %}
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>Checklist at assembly</h2>
+<table>
+  <thead><tr><th>Requirement</th><th>Type</th><th>Status</th></tr></thead>
+  <tbody>
+    {% for item in checklist %}
+    <tr>
+      <td>{{ item.title }}{% if item.waive_reason %} <span class="fine">(waived: {{ item.waive_reason }})</span>{% endif %}</td>
+      <td class="status">{{ item.type }}</td>
+      <td class="status">{{ item.status }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+{% if override_reason %}
+<p><strong>Assembled with incomplete checklist.</strong> Reason recorded: {{ override_reason }}</p>
+{% endif %}
+
+<p class="fine">Reproducibility: this package was generated from input snapshot
+SHA-256 {{ snapshot_sha }} at {{ snapshot.generated_at }}. Identical inputs and template
+version produce an identical document.</p>
+{% endblock %}

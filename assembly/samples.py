@@ -134,7 +134,11 @@ BLUE_RIDGE_SPEC = {
         "grouping": {"by": "division", "subtotals": True},
         "totals_row": True,
     },
-    "package_order": ["cover_sheet", "sov", "photos", "invoices", "waivers"],
+    "photos": {"contact_sheet": {"per_page": 4, "captions": True}},
+    "checklist_extras": [
+        {"type": "inspection_report", "label": "Third-party inspection report"}
+    ],
+    "package_order": ["cover_sheet", "sov", "photos", "inspection_report", "invoices", "waivers"],
     "delivery": {"method": "portal", "notes": "Upload merged PDF; inspector report auto-requested by bank."},
 }
 

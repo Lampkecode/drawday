@@ -1,0 +1,29 @@
+{% extends "assembly/_doc_base.html" %}
+
+{% block style %}
+<style>
+  h1 { margin-bottom: 10pt; }
+  .sheet { display: grid; grid-template-columns: repeat({{ columns }}, 1fr); gap: 10pt; }
+  .sheet + h1 { page-break-before: always; }
+  .photo { border: 0.5pt solid #999; padding: 4pt; page-break-inside: avoid; }
+  .photo img { width: 100%; height: auto; }
+  .caption { font-size: 7.5pt; color: #333; padding-top: 3pt; }
+  .page-break { page-break-after: always; }
+</style>
+{% endblock %}
+
+{% block body %}
+{% for page_photos in pages %}
+<h1>Progress Photos{% if pages|length > 1 %} ({{ forloop.counter }}/{{ pages|length }}){% endif %}</h1>
+<div class="doc-subtitle">{{ snapshot.job.name }} — Draw {{ snapshot.draw.number }}</div>
+<div class="sheet">
+  {% for photo in page_photos %}
+  <div class="photo">
+    <img src="{{ photo.src }}" alt="">
+    {% if captions %}<div class="caption">{{ photo.caption }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if not forloop.last %}<div class="page-break"></div>{% endif %}
+{% endfor %}
+{% endblock %}

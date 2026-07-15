@@ -112,6 +112,32 @@ TEMPLATE_SPEC_SCHEMA = {
                 "totals_row": {"type": "boolean"},
             },
         },
+        "photos": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "contact_sheet": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "per_page": {"type": "integer", "minimum": 1, "maximum": 12},
+                        "captions": {"type": "boolean"},
+                    },
+                },
+            },
+        },
+        "checklist_extras": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["type", "label"],
+                "additionalProperties": False,
+                "properties": {
+                    "type": {"enum": ["invoice", "lien_waiver", "photo", "inspection_report", "other"]},
+                    "label": {"type": "string", "minLength": 1},
+                },
+            },
+        },
         "package_order": {
             "type": "array",
             "minItems": 1,
