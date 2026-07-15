@@ -3,6 +3,11 @@ in the studio's browser preview and in WeasyPrint (print).{% endcomment %}<!doct
 <html>
 <head>
 <meta charset="utf-8">
+{% comment %}Pin PDF metadata dates to the snapshot so identical inputs
+produce byte-identical output regardless of wall clock (WeasyPrint
+otherwise stamps /CreationDate with "now").{% endcomment %}
+<meta name="dcterms.created" content="{{ snapshot.generated_at }}">
+<meta name="dcterms.modified" content="{{ snapshot.generated_at }}">
 <style>
   @font-face {
     font-family: "DrawDay Sans";
