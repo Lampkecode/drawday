@@ -7,6 +7,7 @@ snapshot, and document dates come from the snapshot's generated_at.
 """
 
 import io
+import os
 from itertools import groupby
 
 from django.conf import settings
@@ -14,6 +15,13 @@ from django.template.loader import render_to_string
 from pypdf import PdfReader, PdfWriter
 
 from . import registry
+
+# Reproducibility: fontTools stamps 'head.modified' (wall clock) inside every
+# subset font it embeds, so two renders straddling a second boundary produce
+# different bytes. SOURCE_DATE_EPOCH is the reproducible-builds standard that
+# fontTools honors; document-level dates are pinned separately via dcterms
+# meta tags in _doc_base.html. Value: 2026-01-01T00:00:00Z.
+os.environ.setdefault("SOURCE_DATE_EPOCH", "1767225600")
 
 PAGE_SIZES_IN = {"letter": (8.5, 11), "legal": (8.5, 14)}
 

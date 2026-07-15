@@ -91,7 +91,9 @@ def test_rendering_is_reproducible(snapshot):
     first = render_package_pdf(snapshot, FIRST_PINE_SPEC)
     second = render_package_pdf(snapshot, FIRST_PINE_SPEC)
     if first != second:  # surface WHERE they diverge, not just that they do
-        index = next(i for i, (x, y) in enumerate(zip(first, second)) if x != y)
+        index = next(
+            i for i, (x, y) in enumerate(zip(first, second, strict=False)) if x != y
+        )
         window = slice(max(0, index - 60), index + 60)
         pytest.fail(
             f"PDFs diverge at byte {index} (lengths {len(first)} vs {len(second)}):\n"
