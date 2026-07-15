@@ -9,7 +9,6 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from accounts.models import audit
 from accounts.tenancy import TenantRequiredMixin
 from core import money
-from draws.models import Draw
 from lenders.models import TemplateVersion
 
 from . import sov_service
@@ -19,33 +18,17 @@ from .models import SOV, Job
 
 @login_required
 def home(request):
-    """Landing page. Full dashboard is Phase 5; this shows the live basics
-    so the underbilling hook is visible from day one."""
+    """The dashboard (F8). Owners land on the money view (underbilling is
+    the retention hook); office managers land on today's work — same data,
+    different order."""
 
     if request.account is None:
         return render(request, "ops/staff_home.html")
-    jobs = list(
-        Job.objects.filter(status=Job.Status.ACTIVE)
-        .select_related("lender_profile__lender")
-        .prefetch_related("sovs__line_items")
-    )
-    total_underbilling = sum(j.underbilling_cents() for j in jobs)
-    daily_cost = sum(j.daily_carrying_cost_cents() for j in jobs)
-    draws_in_flight = (
-        Draw.objects.filter(status__in=[Draw.Status.SUBMITTED, Draw.Status.RETURNED])
-        .select_related("job")
-        .order_by("submitted_at")
-    )
-    return render(
-        request,
-        "home.html",
-        {
-            "jobs": jobs,
-            "total_underbilling": total_underbilling,
-            "daily_cost": daily_cost,
-            "draws_in_flight": draws_in_flight,
-        },
-    )
+    from . import dashboard
+
+    context = dashboard.build_context(request.account)
+    context["is_owner"] = request.user.role == request.user.Role.OWNER
+    return render(request, "home.html", context)
 
 
 class JobListView(TenantRequiredMixin, ListView):

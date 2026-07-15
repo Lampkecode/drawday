@@ -6,12 +6,13 @@
 
 <div class="stat-row">
   <div class="stat headline">
-    <div class="label">Underbilling (completed, not drawn)</div>
+    <div class="label">Underbilling — completed work not yet drawn</div>
     <div class="value">{{ total_underbilling|cents_whole }}</div>
   </div>
   <div class="stat">
-    <div class="label">Est. carrying cost</div>
+    <div class="label">Carrying that gap costs you</div>
     <div class="value">{{ daily_cost|cents_whole }}/day</div>
+    <small class="muted">≈ {{ monthly_cost|cents_whole }}/month at your loan rates</small>
   </div>
   <div class="stat">
     <div class="label">Active jobs</div>
@@ -23,6 +24,16 @@
   </div>
 </div>
 
+{% if stale_jobs %}
+<article class="flash" style="border-left: 4px solid #b26a00;">
+  Underbilling is only as good as the data:
+  {% for job in stale_jobs %}<a href="{% url 'sov_edit' job.pk %}">{{ job.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+  {% if stale_jobs|length == 1 %}has{% else %}have{% endif %} an SOV untouched for {{ stale_days }}+ days.
+</article>
+{% endif %}
+
+{% if not is_owner %}{% include "dashboard/_work.html" %}{% endif %}
+
 <h2>Draws in flight</h2>
 {% if draws_in_flight %}
 <table class="data">
@@ -31,7 +42,7 @@
     {% for draw in draws_in_flight %}
     <tr>
       <td><a href="{% url 'job_detail' draw.job_id %}">{{ draw.job.name }}</a></td>
-      <td>#{{ draw.number }}</td>
+      <td><a href="{% url 'draw_detail' draw.pk %}">#{{ draw.number }}</a></td>
       <td><span class="status-pill status-{{ draw.status }}">{{ draw.get_status_display }}</span>
           {% if draw.status == "returned" %}<small class="muted">{{ draw.get_returned_reason_display }}</small>{% endif %}</td>
       <td class="num">{{ draw.amount_requested_cents|cents_whole }}</td>
@@ -42,8 +53,30 @@
   </tbody>
 </table>
 {% else %}
-<p class="muted">No draws currently submitted.</p>
+<p class="muted">No draws at the bank right now.</p>
 {% endif %}
+
+<h2>Days to fund, by bank</h2>
+{% if days_to_fund %}
+<table class="data" style="max-width: 44rem;">
+  <thead><tr><th>Lender</th><th class="num">Average</th><th class="num">Best</th><th class="num">Worst</th><th class="num">Funded draws</th></tr></thead>
+  <tbody>
+    {% for row in days_to_fund %}
+    <tr>
+      <td>{{ row.lender }}</td>
+      <td class="num"><strong>{{ row.average }}</strong> days</td>
+      <td class="num">{{ row.best }}</td>
+      <td class="num">{{ row.worst }}</td>
+      <td class="num">{{ row.count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No funded draws yet — averages appear after the first funding.</p>
+{% endif %}
+
+{% if is_owner %}{% include "dashboard/_work.html" %}{% endif %}
 
 <h2>Active jobs</h2>
 <table class="data">

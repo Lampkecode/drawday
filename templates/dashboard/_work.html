@@ -1,0 +1,66 @@
+{% load core_tags %}
+<h2>Today’s chase queue</h2>
+{% if chase_queue %}
+<table class="data">
+  <thead><tr><th>Waiver</th><th>Sub</th><th>Draw</th><th>Chase state</th><th></th></tr></thead>
+  <tbody>
+    {% for item in chase_queue %}
+    <tr>
+      <td>{{ item.title }}</td>
+      <td>{{ item.subcontractor.name }}<br><small class="muted">{{ item.subcontractor.phone }}</small></td>
+      <td><a href="{% url 'draw_detail' item.draw_id %}">{{ item.draw.job.name }} #{{ item.draw.number }}</a></td>
+      <td>
+        {% if item.chase_flagged %}<strong style="color:#c62828">📞 Call them</strong> — texted ×{{ item.chase_attempts }}
+        {% elif item.chase_attempts == 0 %}<span class="status-pill checklist-missing">Not chased yet</span>
+        {% else %}Texted ×{{ item.chase_attempts }}, last {{ item.chase_last_at|timesince }} ago{% endif %}
+      </td>
+      <td>
+        {% if not item.chase_flagged %}
+        <form method="post" action="{% url 'item_send_waiver' item.pk %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="slim outline">{% if item.chase_attempts %}Re-text{% else %}Text link{% endif %}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No waivers waiting on subs. 🎉</p>
+{% endif %}
+
+<h2>Draws nearest completion</h2>
+{% if nearest %}
+<table class="data" style="max-width: 44rem;">
+  <thead><tr><th>Draw</th><th>Status</th><th class="num">Checklist</th><th class="num">Missing</th></tr></thead>
+  <tbody>
+    {% for row in nearest %}
+    <tr>
+      <td><a href="{% url 'draw_detail' row.draw.pk %}">{{ row.draw.job.name }} #{{ row.draw.number }}</a></td>
+      <td><span class="status-pill status-{{ row.draw.status }}">{{ row.draw.get_status_display }}</span></td>
+      <td class="num">{{ row.satisfied }}/{{ row.total }}</td>
+      <td class="num">{% if row.missing == 0 %}<strong style="color:#1a7f37">ready to assemble</strong>{% else %}{{ row.missing }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No open draws.</p>
+{% endif %}
+
+{% if slowest_subs %}
+<h2>Waiver bottlenecks</h2>
+<table class="data" style="max-width: 44rem;">
+  <thead><tr><th>Sub</th><th class="num">Avg days to sign</th><th class="num">Outstanding now</th></tr></thead>
+  <tbody>
+    {% for row in slowest_subs %}
+    <tr>
+      <td>{{ row.sub.name }} <small class="muted">({{ row.sub.trade }})</small></td>
+      <td class="num">{{ row.avg_days|default_if_none:"—" }}</td>
+      <td class="num">{{ row.outstanding }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

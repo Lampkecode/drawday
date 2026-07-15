@@ -126,6 +126,38 @@ class ChecklistItem(TenantModel):
         return self.status in self.SATISFIED_STATUSES
 
 
+class SubmissionLogEntry(TenantModel):
+    """What went to the bank, when, how — plus returns and funding events.
+    Days-to-fund per lender rolls up from these + Draw timestamps (F7)."""
+
+    class Event(models.TextChoices):
+        SUBMITTED = "submitted", "Submitted"
+        RESUBMITTED = "resubmitted", "Resubmitted"
+        RETURNED = "returned", "Returned"
+        FUNDED = "funded", "Funded"
+
+    draw = models.ForeignKey(Draw, on_delete=models.CASCADE, related_name="submission_log")
+    event = models.CharField(max_length=12, choices=Event.choices)
+    method = models.CharField(max_length=10, blank=True)  # email | portal | print
+    recipient = models.CharField(max_length=200, blank=True)
+    package = models.ForeignKey(
+        "draws.Package", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reason = models.CharField(max_length=30, blank=True)  # returned-reason taxonomy
+    note = models.CharField(max_length=300, blank=True)
+    occurred_at = models.DateTimeField()
+    created_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta(TenantModel.Meta):
+        ordering = ["-occurred_at"]
+
+    def __str__(self):
+        return f"{self.draw} {self.event} {self.occurred_at:%Y-%m-%d}"
+
+
 class Package(TenantModel):
     """An assembled draw package: the merged, bookmarked PDF plus the frozen
     inputs that produced it (same snapshot + template version ⇒ same PDF)."""

@@ -68,6 +68,12 @@ def draw_detail(request, pk):
             # texted-in photos that matched the draw but had no open photo item
             "loose_documents": draw.documents.filter(checklist_item__isnull=True, source="sms"),
             "photo_items": [i for i in items if i.type == ChecklistItem.Type.PHOTO],
+            "submission_log": draw.submission_log.select_related("created_by"),
+            "return_reasons": Draw.ReturnReason.choices,
+            "submission_email": (
+                draw.job.lender_profile.submission_email
+                or draw.job.lender_profile.loan_officer_email
+            ),
         },
     )
 
@@ -149,6 +155,66 @@ def checklist_regenerate(request, pk):
         messages.success(request, f"Added {len(created)} new requirement(s) from current SOV/payment data.")
     else:
         messages.info(request, "Checklist already covers all current requirements.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def draw_submit(request, pk):
+    from . import lifecycle
+
+    draw = _get_draw(request, pk)
+    try:
+        entry = lifecycle.mark_submitted(
+            draw,
+            request.user,
+            method=request.POST.get("method", "email"),
+            note=request.POST.get("note", ""),
+            email_package=request.POST.get("email_package") == "on",
+        )
+    except lifecycle.LifecycleError as exc:
+        messages.error(request, str(exc))
+    else:
+        sent = f" — package emailed to {entry.recipient}" if entry.recipient else ""
+        messages.success(request, f"Draw {draw.number} marked submitted{sent}. The clock is running.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def draw_return(request, pk):
+    from . import lifecycle
+
+    draw = _get_draw(request, pk)
+    try:
+        lifecycle.mark_returned(
+            draw, request.user,
+            reason=request.POST.get("reason", ""),
+            note=request.POST.get("note", ""),
+        )
+    except lifecycle.LifecycleError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.warning(request, "Recorded the return — fix the issue and resubmit.")
+    return redirect("draw_detail", pk=draw.pk)
+
+
+@login_required
+@require_POST
+def draw_fund(request, pk):
+    from . import lifecycle
+
+    draw = _get_draw(request, pk)
+    try:
+        lifecycle.mark_funded(draw, request.user, note=request.POST.get("note", ""))
+    except lifecycle.LifecycleError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(
+            request,
+            f"Funded in {draw.days_to_fund} day(s). Covered payments are marked waivered "
+            "for the next draw.",
+        )
     return redirect("draw_detail", pk=draw.pk)
 
 

@@ -161,6 +161,74 @@ Assembling now requires an override acknowledgment (recorded in the manifest and
 </form>
 {% endif %}
 
+<h2 style="margin-top:2rem">Submission</h2>
+{% if draw.status == 'ready' or draw.status == 'returned' %}
+  {% if draw.status == 'returned' %}
+  <article class="flash flash-error">Returned by the bank: <strong>{{ draw.get_returned_reason_display }}</strong>
+  {% if draw.returned_note %} — {{ draw.returned_note }}{% endif %}. Fix it and resubmit.</article>
+  {% endif %}
+  <form method="post" action="{% url 'draw_submit' draw.pk %}" style="max-width: 44rem;">
+    {% csrf_token %}
+    <div class="actions" style="flex-wrap: wrap;">
+      <label style="margin:0">Method
+        <select name="method" style="margin:0">
+          <option value="email">Email</option>
+          <option value="portal">Lender portal</option>
+          <option value="print">Print / physical</option>
+        </select>
+      </label>
+      <label style="margin:0; padding-top:1.4rem;">
+        <input type="checkbox" name="email_package" checked>
+        Attach &amp; send package{% if submission_email %} to {{ submission_email }}{% endif %}
+      </label>
+    </div>
+    <button type="submit">{% if draw.status == 'returned' %}Mark resubmitted{% else %}Mark submitted{% endif %}</button>
+  </form>
+{% elif draw.status == 'submitted' %}
+  <p>Submitted {{ draw.submitted_at|date:"M j, Y" }} — <strong>{{ draw.days_in_flight }} day(s)</strong> at the bank.</p>
+  <div class="actions" style="flex-wrap: wrap; gap: 2rem;">
+    <form method="post" action="{% url 'draw_fund' draw.pk %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit">Mark funded</button>
+    </form>
+    <form method="post" action="{% url 'draw_return' draw.pk %}" class="actions">
+      {% csrf_token %}
+      <select name="reason" required style="margin:0">
+        <option value="">Returned because…</option>
+        {% for value, label in return_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <input name="note" placeholder="Bank's note" style="margin:0; max-width: 16rem;">
+      <button type="submit" class="outline" style="border-color:#c62828;color:#c62828">Mark returned</button>
+    </form>
+  </div>
+{% elif draw.status == 'funded' %}
+  <p>✅ Funded {{ draw.funded_at|date:"M j, Y" }} — <strong>{{ draw.days_to_fund }} days to fund</strong>.</p>
+{% else %}
+  <p class="muted">Assemble the package first — submission unlocks when the draw is Ready.</p>
+{% endif %}
+
+{% if submission_log %}
+<h3>History</h3>
+<table class="data">
+  <thead><tr><th>When</th><th>Event</th><th>Detail</th><th>By</th></tr></thead>
+  <tbody>
+    {% for entry in submission_log %}
+    <tr>
+      <td>{{ entry.occurred_at|date:"M j, Y g:i A" }}</td>
+      <td><span class="status-pill status-{{ entry.event }}">{{ entry.get_event_display }}</span></td>
+      <td>
+        {% if entry.method %}{{ entry.method }}{% endif %}
+        {% if entry.recipient %} → {{ entry.recipient }}{% endif %}
+        {% if entry.reason %}{{ entry.reason }}{% endif %}
+        {% if entry.note %} — {{ entry.note }}{% endif %}
+      </td>
+      <td>{{ entry.created_by|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
 {% if packages %}
 <h2 style="margin-top:2rem">Assembled packages</h2>
 <table class="data">

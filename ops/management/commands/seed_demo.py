@@ -314,6 +314,24 @@ class Command(BaseCommand):
                         waivered_in_draw=draw if spec["number"] > 1 else None,
                         memo=f"Draw {draw.number} payout",
                     )
+            # Submission history so days-to-fund has data on day one.
+            from draws.models import SubmissionLogEntry
+
+            def log(event, occurred_at, log_draw=draw, **kwargs):
+                SubmissionLogEntry.objects_all_accounts.create(
+                    account=job.account, draw=log_draw, event=event,
+                    occurred_at=occurred_at, **kwargs,
+                )
+
+            if draw.submitted_at:
+                log(SubmissionLogEntry.Event.SUBMITTED, draw.submitted_at,
+                    method="email", recipient=job.lender_profile.submission_email)
+            if spec["status"] == Draw.Status.RETURNED:
+                log(SubmissionLogEntry.Event.RETURNED, draw.submitted_at + timedelta(days=3),
+                    reason=draw.returned_reason, note=draw.returned_note)
+            if draw.funded_at:
+                log(SubmissionLogEntry.Event.FUNDED, draw.funded_at)
+
             # In-progress draws get their checklist generated, so the demo
             # opens on a working chase board.
             if spec["status"] in (Draw.Status.DRAFT, Draw.Status.ASSEMBLING):
