@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from hijack.contrib.admin import HijackUserAdminMixin
 
 from .models import Account, AuditLog, User
 
@@ -23,7 +24,10 @@ class AccountAdmin(admin.ModelAdmin):
 
 
 @admin.register(User)
-class UserAdmin(DjangoUserAdmin):
+class UserAdmin(HijackUserAdminMixin, DjangoUserAdmin):
+    """Impersonate button per user row — internal support workflow.
+    Start/stop is recorded in the tenant's AuditLog (accounts/apps.py)."""
+
     ordering = ["email"]
     list_display = ["email", "name", "account", "role", "is_staff"]
     list_filter = ["role", "is_staff", "account"]

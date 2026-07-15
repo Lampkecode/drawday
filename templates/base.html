@@ -31,6 +31,15 @@
       {% endif %}
     </nav>
   </header>
+  {% if request.user.is_hijacked %}
+  <div class="hijack-banner">
+    ⚠️ Impersonating <strong>{{ request.user }}</strong> ({{ request.account.name }}) — every action is audited.
+    <form method="post" action="{% url 'hijack:release' %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit" class="slim">Release</button>
+    </form>
+  </div>
+  {% endif %}
   <main class="container">
     {% if messages %}
       {% for message in messages %}

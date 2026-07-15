@@ -5,12 +5,29 @@
 <table class="data">
   <tbody>
     <tr><th>Database</th><td>{% if db_ok %}✅ ok ({{ db_vendor }}){% else %}❌ unreachable{% endif %}</td></tr>
-    <tr><th>Job queue depth</th><td>{{ queue_depth|default_if_none:"— (procrastinate lands with deployment)" }}</td></tr>
+    <tr><th>Job queue depth</th><td>{{ queue_depth|default_if_none:"— (eager mode: jobs run inline)" }}</td></tr>
     <tr><th>SMS delivery failures</th><td>{{ sms_failures }}</td></tr>
     <tr><th>Waivers flagged “call them”</th><td>{{ chase_flagged }}</td></tr>
     <tr><th>Photos awaiting triage</th><td>{{ triage_count }}</td></tr>
   </tbody>
 </table>
+
+{% if failed_jobs %}
+<h2>Dead letter — failed background jobs</h2>
+<table class="data">
+  <thead><tr><th>Job</th><th>Task</th><th>Attempts</th><th>Last error</th></tr></thead>
+  <tbody>
+    {% for job in failed_jobs %}
+    <tr>
+      <td>#{{ job.id }}</td>
+      <td>{{ job.task_name }}</td>
+      <td>{{ job.attempts }}</td>
+      <td><code>{{ job.events.last.type|default:"—" }}</code></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 
 <form method="post" action="{% url 'ops_run_chase' %}">
   {% csrf_token %}

@@ -51,3 +51,7 @@ h1 small { font-size: 1rem; font-weight: 400; color: var(--pico-muted-color); di
 .checklist-waived { background: #f5f5f5; color: #666; }
 .upload-form { display: flex; gap: 0.4rem; align-items: center; }
 .upload-form input[type=file] { margin: 0; padding: 0.15rem; font-size: 0.8rem; max-width: 14rem; }
+
+/* Impersonation banner */
+.hijack-banner { background: #b26a00; color: #fff; padding: 0.5rem 1rem; display: flex; gap: 1rem; align-items: center; justify-content: center; position: sticky; top: 0; z-index: 50; }
+.hijack-banner form button { background: #fff; color: #b26a00; border: none; }

@@ -21,13 +21,29 @@ def health(request):
 
     from draws.models import ChecklistItem
 
+    queue_depth = None
+    failed_jobs = []
+    from django.conf import settings
+
+    if not settings.TASKS_EAGER:
+        try:
+            from procrastinate.contrib.django.models import ProcrastinateJob
+
+            queue_depth = ProcrastinateJob.objects.filter(status="todo").count()
+            failed_jobs = list(
+                ProcrastinateJob.objects.filter(status="failed").order_by("-id")[:10]
+            )
+        except Exception:
+            queue_depth = "queue unreachable"
+
     return render(
         request,
         "ops/health.html",
         {
             "db_ok": db_ok,
             "db_vendor": connection.vendor,
-            "queue_depth": None,  # procrastinate lands with deployment
+            "queue_depth": queue_depth,
+            "failed_jobs": failed_jobs,
             "sms_failures": Message.objects_all_accounts.filter(
                 status=Message.Status.FAILED
             ).count(),

@@ -92,12 +92,21 @@ class TenantMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from .rls import set_connection_account
+
         user = getattr(request, "user", None)
         account = getattr(user, "account", None) if user is not None and user.is_authenticated else None
         request.account = account
         if account is not None:
             with tenant_context(account):
-                return self.get_response(request)
+                # Belt-and-braces: bind the tenant on the DB connection so
+                # Postgres RLS enforces isolation beneath the ORM (no-op on
+                # SQLite; see accounts/rls.py).
+                set_connection_account(account.pk)
+                try:
+                    return self.get_response(request)
+                finally:
+                    set_connection_account(None)
         return self.get_response(request)
 
 

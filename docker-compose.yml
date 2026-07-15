@@ -6,22 +6,30 @@ services:
       - .:/app
     ports:
       - "8000:8000"
-    environment:
+    environment: &app-env
       DEBUG: "true"
       DATABASE_URL: postgres://drawday:drawday@db:5432/drawday
+      TASKS_EAGER: "false"          # real queue in compose; worker below
       EMAIL_HOST: mailpit
       EMAIL_PORT: "1025"
       EMAIL_BACKEND: django.core.mail.backends.smtp.EmailBackend
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY_ID: drawday
+      S3_SECRET_ACCESS_KEY: drawday-minio
+      S3_BUCKET: drawday-documents
     depends_on:
       db:
         condition: service_healthy
 
-  # worker: enabled in Phase 3 when procrastinate + background jobs land.
-  # worker:
-  #   build: .
-  #   command: python manage.py procrastinate worker
-  #   environment: *web-env
-  #   depends_on: [db]
+  worker:
+    build: .
+    command: python manage.py procrastinate worker
+    volumes:
+      - .:/app
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:16

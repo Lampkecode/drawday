@@ -50,11 +50,26 @@ Linux (Docker/CI) gets the same libraries from apt — see the Dockerfile.
 ## Development
 
 ```sh
-pytest          # tests (tenant isolation, money math, CRUD, seed shape)
+pytest          # 90+ tests: tenant isolation (incl. Postgres RLS in CI), money
+                # math, checklist rules, PDF text-layer snapshots, e-sign, chase
 ruff check .    # lint
 ```
 
 Migrations are append-only from day one — never edit a shipped migration.
+
+## Deploying & operating
+
+- [docs/deploy.md](docs/deploy.md) — Render blueprint (`render.yaml`) or
+  single-VM compose; env contract; **backup story**; post-deploy checklist
+- [docs/twilio.md](docs/twilio.md) — production SMS setup (A2P 10DLC, webhook)
+- Background jobs: `TASKS_EAGER=true` (default) runs inline for dev;
+  `false` uses the procrastinate worker (compose/prod), including the
+  scheduled chase sweep
+- Defense in depth: fail-closed tenant managers + Postgres row-level
+  security policies applied automatically post-migrate
+- Support: impersonate any user from Django admin (orange banner, fully
+  audited), template studio at `/ops/studio/`, health + dead-letter at
+  `/ops/health/`
 
 ## Architecture (Phase 1 snapshot)
 

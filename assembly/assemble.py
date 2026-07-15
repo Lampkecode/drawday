@@ -14,6 +14,7 @@ from django.template.loader import render_to_string
 from pypdf import PdfReader, PdfWriter
 
 from accounts.models import audit
+from core.tasks import task
 from draws.models import ChecklistItem, Draw, Package
 
 from .render import build_cover_context, html_to_pdf, render_section_html
@@ -117,6 +118,7 @@ def _sorted_items(draw, item_type):
     return list(items)
 
 
+@task
 def assemble_draw_package(*, draw_id, user_id=None, override_reason=""):
     from accounts.models import User
     from documents.models import Document

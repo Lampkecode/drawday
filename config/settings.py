@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "allauth",
     "allauth.account",
+    "hijack",
+    "hijack.contrib.admin",
     # DrawDay apps
     "core",
     "accounts",
@@ -60,6 +62,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "hijack.middleware.HijackUserMiddleware",
     "accounts.tenancy.TenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -102,7 +105,8 @@ AUTHENTICATION_BACKENDS = [
 ACCOUNT_ADAPTER = "accounts.adapter.NoSignupAccountAdapter"
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-ACCOUNT_EMAIL_VERIFICATION = "none"  # verification meaningful once real email sending lands (Phase 4)
+ACCOUNT_EMAIL_VERIFICATION = "none"  # accounts are admin-provisioned; addresses are known-good
+ACCOUNT_LOGIN_BY_CODE_ENABLED = True  # "magic link"-style email code login (spec: acceptable)
 ACCOUNT_SESSION_REMEMBER = True
 LOGIN_REDIRECT_URL = "home"
 LOGIN_URL = "account_login"
@@ -152,6 +156,9 @@ if DEBUG:
 # runs the full product; flip to false where Postgres + a procrastinate
 # worker exist (compose/prod). See core/tasks.py.
 TASKS_EAGER = env.bool("TASKS_EAGER", default=True)
+if not TASKS_EAGER:
+    # Postgres-backed queue; tables come from procrastinate's own migrations.
+    INSTALLED_APPS.append("procrastinate.contrib.django")
 
 # SMS (F4): console/DB fake by default — full chase/sign/photo flow works
 # with no Twilio account. Set SMS_TRANSPORT=twilio + creds for real sends.
@@ -171,12 +178,17 @@ EMAIL_HOST = env("EMAIL_HOST", default="localhost")
 EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="drawday@localhost")
 
+# Impersonation (internal support): staff-only, audited via accounts signals.
+HIJACK_PERMISSION_CHECK = "hijack.permissions.superusers_and_staff"
+
 # Security hardening applied when not in debug (i.e., anything deployed).
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SESSION_COOKIE_SECURE = True
-    CSRF_SECURE_COOKIE = True
+    CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_REFERRER_POLICY = "same-origin"
 
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 

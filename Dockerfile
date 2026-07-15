@@ -19,4 +19,6 @@ RUN pip install --no-cache-dir .[prod]
 RUN SECRET_KEY=collectstatic-placeholder python manage.py collectstatic --noinput
 
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# Migrations are append-only and safe to run at boot; the post-migrate hook
+# also (re)applies Postgres RLS policies.
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"]
