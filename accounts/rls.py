@@ -42,11 +42,14 @@ def ensure_rls(sender=None, **kwargs):
             # FORCE so the table owner (the app's own role) is subject too.
             cursor.execute(f'ALTER TABLE "{table}" FORCE ROW LEVEL SECURITY')
             cursor.execute(f'DROP POLICY IF EXISTS {POLICY} ON "{table}"')
+            # NULLIF guards the ::bigint cast: after a session RESET the GUC
+            # reads as '' (not NULL), and SQL gives no OR short-circuit
+            # guarantee — a bare cast of '' aborts every later query on the
+            # connection. NULL::bigint is always safe.
             cursor.execute(
                 f'CREATE POLICY {POLICY} ON "{table}" USING ('
-                "current_setting('drawday.account_id', true) IS NULL "
-                "OR current_setting('drawday.account_id', true) = '' "
-                "OR account_id = current_setting('drawday.account_id', true)::bigint)"
+                "NULLIF(current_setting('drawday.account_id', true), '') IS NULL "
+                "OR account_id = NULLIF(current_setting('drawday.account_id', true), '')::bigint)"
             )
     logger.info("RLS policies ensured on %d tenant tables", len(tenant_tables()))
 
