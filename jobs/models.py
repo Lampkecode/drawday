@@ -24,6 +24,13 @@ class Job(TenantModel):
     )
     loan_amount_cents = models.BigIntegerField()
     interest_rate_bps = models.IntegerField(help_text="Annual rate in basis points, e.g. 1050 = 10.50%")
+    # NC lien agent (G.S. 44A-11.1): required for improvements ≥ $40,000,
+    # designated via LiensNC at permit time. Blank on a qualifying job
+    # triggers a compliance warning in the UI.
+    lien_agent_name = models.CharField(max_length=200, blank=True)
+    lien_agent_entry = models.CharField(
+        max_length=100, blank=True, help_text="LiensNC entry number / link"
+    )
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -47,6 +54,16 @@ class Job(TenantModel):
         """underbilling × annual rate / 365 — 'this gap costs ~$X/day'."""
         yearly = money.apply_bps(self.underbilling_cents(), self.interest_rate_bps)
         return yearly // 365
+
+    LIEN_AGENT_THRESHOLD_CENTS = 40_000 * 100  # NC G.S. 44A-11.1 (as of Oct 2023)
+
+    @property
+    def lien_agent_missing(self):
+        return (
+            self.state == "NC"
+            and self.loan_amount_cents >= self.LIEN_AGENT_THRESHOLD_CENTS
+            and not (self.lien_agent_name or self.lien_agent_entry)
+        )
 
 
 class SOV(TenantModel):

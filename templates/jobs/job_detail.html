@@ -10,6 +10,15 @@
   </div>
 </div>
 
+{% if job.lien_agent_missing %}
+<article class="flash" style="border-left: 4px solid #b26a00;">
+  <strong>No lien agent on file.</strong> NC requires a lien agent (via
+  <a href="https://liensnc.com" target="_blank">LiensNC</a>) for improvements of $40,000 or more —
+  usually designated when the permit issues. <a href="{% url 'job_edit' job.pk %}">Add it to this job</a>
+  or confirm it's posted with the permit.
+</article>
+{% endif %}
+
 <div class="stat-row">
   <div class="stat headline">
     <div class="label">Underbilling</div>

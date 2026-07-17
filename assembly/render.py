@@ -74,9 +74,20 @@ def _money_sums(columns, lines):
     return cells
 
 
+def _apply_retainage(snapshot, spec):
+    """Inject the template's retainage rate into lines + snapshot so the
+    registry's retainage/net fields resolve without needing spec access."""
+    rate = spec.get("sov_layout", {}).get("retainage_bps", 0)
+    if not rate:
+        return snapshot
+    lines = [{**line, "retainage_bps": rate} for line in snapshot["lines"]]
+    return {**snapshot, "retainage_bps": rate, "lines": lines}
+
+
 def build_sov_context(snapshot, spec):
     """Everything the generic SOV template needs, precomputed to keep the
     Django template dumb (and the HTML studio preview identical to print)."""
+    snapshot = _apply_retainage(snapshot, spec)
     layout = spec["sov_layout"]
     columns = _column_context(spec)
 
@@ -118,6 +129,7 @@ def self_render_row(columns, line):
 
 
 def build_cover_context(snapshot, spec):
+    snapshot = _apply_retainage(snapshot, spec)
     cover = spec.get("cover_sheet", {})
     fields = [
         {

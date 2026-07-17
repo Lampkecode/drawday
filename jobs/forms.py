@@ -61,8 +61,14 @@ class JobForm(forms.ModelForm):
             "lender_profile",
             "loan_amount_cents",
             "interest_rate_bps",
+            "lien_agent_name",
+            "lien_agent_entry",
             "status",
         ]
+        labels = {
+            "lien_agent_name": "Lien agent (LiensNC)",
+            "lien_agent_entry": "LiensNC entry # / link",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

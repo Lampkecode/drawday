@@ -13,6 +13,13 @@ class Subcontractor(TenantModel):
     email = models.EmailField(blank=True)
     sms_opt_out = models.BooleanField(default=False)
     sms_opt_out_at = models.DateTimeField(null=True, blank=True)  # STOP compliance record
+    # NC lien-upon-funds hold (G.S. 44A-18/-20): once a Notice of Claim of
+    # Lien upon Funds is received, the obligor must RETAIN payments to this
+    # party or become personally liable. The hold flags every surface where
+    # money or waivers would move.
+    funds_hold = models.BooleanField(default=False)
+    funds_hold_note = models.CharField(max_length=300, blank=True)
+    funds_hold_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -96,10 +96,22 @@ def send_waiver_link(item, user=None, base_url=""):
         raise ValueError("This requirement has no subcontractor phone to text.")
     if sub.sms_opt_out:
         raise ValueError(f"{sub.name} has opted out of texts (STOP) — call instead.")
+    if sub.funds_hold:
+        raise ValueError(
+            f"{sub.name} has a lien-upon-funds hold — resolve the notice with your "
+            "attorney before requesting waivers or releasing payment (NC G.S. 44A-20)."
+        )
 
     waiver = getattr(item, "waiver", None)
     if waiver is None:
-        waiver = build_waiver(item, Waiver.Type.CONDITIONAL_PROGRESS)
+        from draws.services import draw_is_final
+
+        default_type = (
+            Waiver.Type.CONDITIONAL_FINAL
+            if draw_is_final(item.draw)
+            else Waiver.Type.CONDITIONAL_PROGRESS
+        )
+        waiver = build_waiver(item, default_type)
 
     path = reverse("waiver_sign", kwargs={"token": sign_token(waiver)})
     url = f"{base_url or django_settings.PUBLIC_BASE_URL}{path}"
@@ -145,6 +157,7 @@ def chaseable_items(account=None):
         status=ChecklistItem.Status.REQUESTED,
         subcontractor__isnull=False,
         subcontractor__sms_opt_out=False,
+        subcontractor__funds_hold=False,
         chase_flagged=False,
         draw__status__in=["draft", "assembling"],
     ).select_related("subcontractor", "draw__job", "account")

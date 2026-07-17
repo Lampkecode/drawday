@@ -58,6 +58,20 @@ def create_draw(job, user):
     return draw
 
 
+def draw_is_final(draw):
+    """True when this draw's requests would complete the budget — i.e. the
+    balance-to-finish across every line hits zero. Final draws carry extra
+    closeout requirements (CO, unconditional final waivers) and default to
+    final-type waivers."""
+    sov = draw.job.sov
+    if sov is None:
+        return False
+    lines = list(sov.line_items.all())
+    if not lines or not any(line.current_request_cents for line in lines):
+        return False
+    return all(line.balance_to_finish_cents <= 0 for line in lines)
+
+
 def _rules(draw):
     """Yield (rule_key, item kwargs) for everything this draw requires."""
     job = draw.job
@@ -111,6 +125,25 @@ def _rules(draw):
         yield (
             f"extra:{extra['type']}:{extra['label']}",
             dict(type=extra["type"], title=extra["label"]),
+        )
+
+    # 5. Closeout requirements when this draw completes the budget — the
+    #    final 5-10% releases only against the CO and full unconditional
+    #    finals (field guide ch. 13).
+    if draw_is_final(draw):
+        yield (
+            "closeout:co",
+            dict(
+                type=ChecklistItem.Type.OTHER,
+                title="Certificate of occupancy & final municipal inspections",
+            ),
+        )
+        yield (
+            "closeout:final_waivers",
+            dict(
+                type=ChecklistItem.Type.OTHER,
+                title="Unconditional FINAL waivers — every sub & major supplier",
+            ),
         )
 
 

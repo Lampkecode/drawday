@@ -110,6 +110,9 @@ TEMPLATE_SPEC_SCHEMA = {
                     },
                 },
                 "totals_row": {"type": "boolean"},
+                # Lender-held retainage rate in basis points (500 = 5%).
+                # Drives the computed.retainage_* and computed.net_* fields.
+                "retainage_bps": {"type": "integer", "minimum": 0, "maximum": 2000},
             },
         },
         "photos": {

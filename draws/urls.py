@@ -15,5 +15,6 @@ urlpatterns = [
     path("items/<int:pk>/transition/", views.item_transition, name="item_transition"),
     path("items/<int:pk>/send-waiver/", views.item_send_waiver, name="item_send_waiver"),
     path("documents/<int:pk>/attach/", views.item_attach_doc, name="item_attach_doc"),
+    path("subs/<int:pk>/funds-hold/", views.sub_funds_hold, name="sub_funds_hold"),
     path("start/<int:job_pk>/", views.draw_create, name="draw_create"),
 ]

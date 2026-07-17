@@ -46,6 +46,18 @@
       <td>{{ item.title }}<br><small class="muted">{{ item.get_type_display }}</small></td>
       <td>
         {% if item.subcontractor %}{{ item.subcontractor.name }}<br><small class="muted">{{ item.subcontractor.phone }}</small>
+          {% if item.subcontractor.funds_hold %}
+          <br><span class="status-pill checklist-missing" title="{{ item.subcontractor.funds_hold_note }}">⚠ FUNDS LIEN HOLD — do not pay</span>
+          {% endif %}
+          <form method="post" action="{% url 'sub_funds_hold' item.subcontractor.pk %}" class="inline-form"
+                {% if not item.subcontractor.funds_hold %}onsubmit="var r = prompt('Note for the hold (e.g. NTLA received from supplier X):'); if (r === null) return false; this.note.value = r;"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="note" value="">
+            <input type="hidden" name="next" value="{% url 'draw_detail' draw.pk %}">
+            <button type="submit" class="link-like slim" style="background:none;border:none;padding:0;font-size:0.75rem;color:#1a56db;cursor:pointer;">
+              {% if item.subcontractor.funds_hold %}release hold{% else %}funds-lien hold…{% endif %}
+            </button>
+          </form>
         {% elif item.line_item %}Line {{ item.line_item.position }} · {{ item.line_item.current_request_cents|cents_whole }}
         {% else %}—{% endif %}
       </td>

@@ -241,15 +241,59 @@ def item_attach_doc(request, pk):
 
 @login_required
 @require_POST
+def sub_funds_hold(request, pk):
+    """Toggle the NC lien-upon-funds hold on a subcontractor. Receiving a
+    Notice of Claim of Lien upon Funds obligates the builder to retain
+    payments (G.S. 44A-20) — this flag makes that impossible to forget."""
+    from subs.models import Subcontractor
+
+    if request.account is None:
+        raise Http404
+    sub = get_object_or_404(Subcontractor.objects.all(), pk=pk)
+    if sub.funds_hold:
+        sub.funds_hold = False
+        sub.funds_hold_note = ""
+        sub.funds_hold_at = None
+        flash_text = f"Funds hold released for {sub.name}."
+    else:
+        from django.utils import timezone
+
+        sub.funds_hold = True
+        sub.funds_hold_note = (request.POST.get("note") or "")[:300]
+        sub.funds_hold_at = timezone.now()
+        flash_text = (
+            f"Funds hold set on {sub.name} — payments and waiver requests are blocked "
+            "until released. Talk to your attorney about the notice."
+        )
+    sub.save(update_fields=["funds_hold", "funds_hold_note", "funds_hold_at"])
+    audit(
+        "sub.funds_hold" if sub.funds_hold else "sub.funds_hold_released",
+        actor=request.user,
+        target=sub,
+        detail={"note": sub.funds_hold_note},
+    )
+    messages.warning(request, flash_text) if sub.funds_hold else messages.success(request, flash_text)
+    return redirect(request.POST.get("next") or "home")
+
+
+@login_required
+@require_POST
 def item_send_waiver(request, pk):
     """Create/refresh the waiver envelope and text the sub the sign link."""
     from comms.services import build_waiver, send_waiver_link
     from subs.models import Waiver
 
     item = _get_item(request, pk)
-    waiver_type = request.POST.get("waiver_type", Waiver.Type.CONDITIONAL_PROGRESS)
+    # Final draws default to a FINAL waiver (field guide ch. 13); progress
+    # otherwise. Explicit selection always wins.
+    default_type = (
+        Waiver.Type.CONDITIONAL_FINAL
+        if services.draw_is_final(item.draw)
+        else Waiver.Type.CONDITIONAL_PROGRESS
+    )
+    waiver_type = request.POST.get("waiver_type", default_type)
     if waiver_type not in Waiver.Type.values:
-        waiver_type = Waiver.Type.CONDITIONAL_PROGRESS
+        waiver_type = default_type
     try:
         waiver = getattr(item, "waiver", None)
         if waiver is None or waiver.status in (Waiver.Status.DRAFT, Waiver.Status.SENT):

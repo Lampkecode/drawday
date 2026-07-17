@@ -33,6 +33,19 @@ def _total_drawn_after(line):
     return line["previously_drawn_cents"] + line["current_request_cents"]
 
 
+# Retainage: the rate comes from the template spec (sov_layout.retainage_bps)
+# and is injected into each line/snapshot by the renderer before resolution —
+# see assembly.render.build_sov_context.
+
+
+def _retainage_this_draw(line):
+    return money.apply_bps(line["current_request_cents"], line.get("retainage_bps", 0))
+
+
+def _net_this_draw(line):
+    return line["current_request_cents"] - _retainage_this_draw(line)
+
+
 # name -> (default_format, resolver(line_dict) -> raw value)
 # Money-formatted fields are also what subtotal/total rows sum.
 LINE_FIELDS = {
@@ -48,6 +61,8 @@ LINE_FIELDS = {
     "computed.completed_value": ("money", _completed_value),
     "computed.balance_to_finish": ("money", _balance_to_finish),
     "computed.total_drawn_after": ("money", _total_drawn_after),
+    "computed.retainage_this_draw": ("money", _retainage_this_draw),
+    "computed.net_this_draw": ("money", _net_this_draw),
 }
 
 
@@ -96,6 +111,8 @@ SCALAR_FIELDS = {
     "computed.total_balance_to_finish": ("money", lambda s: _sum_lines(s, _balance_to_finish)),
     "computed.total_drawn_after": ("money", lambda s: _sum_lines(s, _total_drawn_after)),
     "computed.pct_complete_overall": ("percent", _pct_complete_overall),
+    "computed.total_retainage_this_draw": ("money", lambda s: _sum_lines(s, _retainage_this_draw)),
+    "computed.total_net_this_draw": ("money", lambda s: _sum_lines(s, _net_this_draw)),
 }
 
 

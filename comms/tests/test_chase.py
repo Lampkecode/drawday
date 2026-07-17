@@ -61,22 +61,26 @@ def test_sweep_respects_cadence(waiver_item, user_a):
     services.send_waiver_link(waiver_item, user=user_a)
     waiver_item.refresh_from_db()
 
+    # Anchor "now" and set last-chase relative to IT — otherwise the test
+    # is time-of-day flaky (16:00-UTC anchor vs a real-clock timestamp).
+    sweep_now = _noon(waiver_item.account)
+
     # Not due yet (day +2 not reached)
-    sent, flagged, _ = services.run_chase_sweep(now=_noon(waiver_item.account))
+    sent, flagged, _ = services.run_chase_sweep(now=sweep_now)
     assert (sent, flagged) == (0, 0)
 
     # 2 days later → second send
-    waiver_item.chase_last_at = timezone.now() - timedelta(days=2, minutes=1)
+    waiver_item.chase_last_at = sweep_now - timedelta(days=2, minutes=1)
     waiver_item.save()
-    sent, flagged, _ = services.run_chase_sweep(now=_noon(waiver_item.account))
+    sent, flagged, _ = services.run_chase_sweep(now=sweep_now)
     assert sent == 1
     waiver_item.refresh_from_db()
     assert waiver_item.chase_attempts == 2
 
     # +2 more days → third (final) send
-    waiver_item.chase_last_at = timezone.now() - timedelta(days=2, minutes=1)
+    waiver_item.chase_last_at = sweep_now - timedelta(days=2, minutes=1)
     waiver_item.save()
-    sent, _, _ = services.run_chase_sweep(now=_noon(waiver_item.account))
+    sent, _, _ = services.run_chase_sweep(now=sweep_now)
     assert sent == 1
     waiver_item.refresh_from_db()
     assert waiver_item.chase_attempts == 3
