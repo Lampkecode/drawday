@@ -3,6 +3,40 @@
 Construction draw-package assembly and submission tracking for residential
 builders. Your framing draw, submitted the day framing passes.
 
+![DrawDay dashboard](docs/screenshots/dashboard.png)
+
+## What it does
+
+Residential builders get paid in "draws": each time a stage of a house is finished,
+they send the bank a package of invoices, lien waivers and inspection proof. Every bank
+wants a different format, and a missing waiver can hold up payment for weeks.
+DrawDay builds that package automatically:
+
+- **Per-bank templates**: the same job data comes out in each lender's required format, as a PDF
+- **Draw checklists**: shows what's missing before you submit (waivers, retainage, inspections)
+- **Waiver chasing by text**: texts subcontractors for their lien waivers and collects e-signatures
+- **Submission log and dashboard**: tracks every draw from submitted to funded, including days-to-fund
+- **Built for many companies at once**: each builder's data is walled off, enforced twice
+  (in the app and by database row-level security)
+
+## How I built this with Claude Code
+
+I built DrawDay in about four days by directing Claude Code as my engineering team.
+I set the plan and the rules, and checked the work at every step:
+
+- **Plan first.** I started with a written, approved Phase 0 design, then built it in six
+  phases (skeleton → templates and PDFs → checklists → texting and e-sign → dashboard →
+  hardening). Each phase is one commit you can read in the history.
+- **Research before rules.** The domain rules (funds holds, lien agents, retainage, closeout)
+  come from research into how construction draws actually work, not guesses.
+- **Tests as the safety net.** 100+ automated tests check tenant isolation, money math
+  (all amounts in integer cents), checklist rules, PDF output and the texting flow. They run
+  on every push in GitHub Actions against real Postgres.
+- **Production habits.** Docker setup, deploy docs, health page, audited staff
+  impersonation for support, append-only database migrations.
+
+**Stack:** Python, Django 5.2, HTMX, PostgreSQL 16, Docker, GitHub Actions, Twilio, WeasyPrint
+
 ## Local setup (Docker — recommended)
 
 ```sh
